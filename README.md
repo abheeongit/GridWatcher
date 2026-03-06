@@ -41,7 +41,6 @@ npm run dev
 npm run build
 ```
 
-The app runs at `http://localhost:5173` by default.
 
 ## Project Structure
 
@@ -62,6 +61,3 @@ src/
 └── config/             # API endpoints and categories
 ```
 
-## License
-
-MIT
