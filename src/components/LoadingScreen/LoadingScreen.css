@@ -1,0 +1,109 @@
+﻿.loading-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  z-index: 1000;
+  background: #000;
+  color: var(--hud-green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  overflow: hidden;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+.loading-screen.fade-out {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.loading-content {
+  text-align: center;
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 400px;
+  padding: 0 20px;
+}
+
+.loading-text {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 4px;
+  margin-bottom: 20px;
+  text-shadow: 0 0 10px var(--hud-green-dim);
+  animation: pulse-text 2s infinite;
+}
+
+.loading-bar-container {
+  width: 100%;
+  height: 4px;
+  background: rgba(34, 197, 94, 0.2);
+  border: 1px solid var(--hud-green-border);
+  position: relative;
+  overflow: hidden;
+}
+
+.loading-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: var(--hud-green);
+  width: 0%;
+  animation: progress 2.5s ease-in-out forwards;
+  box-shadow: 0 0 10px var(--hud-green-dim);
+}
+
+.loading-details {
+  margin-top: 16px;
+  font-size: 10px;
+  color: var(--hud-green);
+  opacity: 0.5;
+  text-align: left;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+
+.loading-details::before {
+  content: "> SYSTEM_INIT...\A> CONNECTING_SAT_UPLINK...\A> DECRYPTING_STREAM...\A> RENDERING_GEO_MESH...";
+  animation: typing 2.5s steps(4, end) forwards;
+}
+
+@keyframes pulse-text {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+@keyframes progress {
+  0% { width: 0%; }
+  30% { width: 40%; }
+  60% { width: 75%; }
+  100% { width: 100%; }
+}
+
+@keyframes typing {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.scanline {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100px;
+  background: linear-gradient(0deg, transparent, rgba(0, 255, 65, 0.03), transparent);
+  opacity: 0.5;
+  animation: scanMove 4s linear infinite;
+  pointer-events: none;
+  z-index: 10;
+}
+
+@keyframes scanMove {
+  from { top: -100px; }
+  to { top: 100%; }
+}

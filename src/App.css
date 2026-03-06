@@ -1,0 +1,281 @@
+.app {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  background-color: #000;
+  color: var(--hud-green);
+}
+
+/* Scanlines and Grid Overlay */
+.app::before {
+  content: " ";
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: 0;
+  background: 
+    linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+    linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+  z-index: 2000;
+  background-size: 100% 2px, 3px 100%;
+  pointer-events: none;
+  animation: scanlinesMove 10s linear infinite;
+}
+
+@keyframes scanlinesMove {
+  0% { background-position: 0 0, 0 0; }
+  100% { background-position: 0 100%, 0 0; }
+}
+
+/* Vignette */
+.app::after {
+  content: " ";
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: 0;
+  background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,20,0,0.4) 100%);
+  z-index: 1999;
+  pointer-events: none;
+}
+
+/* Military Grid Background */
+.grid-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  background-image: 
+    linear-gradient(var(--hud-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hud-grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  background: #000;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 30, 0, 0.2);
+  border-left: 1px solid var(--hud-green-border);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--hud-green-border);
+  border: 1px solid var(--hud-green);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--hud-green);
+}
+
+/* Country Tooltip */
+.country-tooltip {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-green);
+  padding: 8px 12px;
+  box-shadow: 0 0 15px var(--hud-green-dim);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: tooltipFade 0.15s ease;
+}
+
+@keyframes tooltipFade {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.country-tooltip .country-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--hud-green);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  text-shadow: 0 0 5px var(--hud-green-dim);
+}
+
+.country-tooltip .country-hint {
+  font-size: 9px;
+  color: var(--hud-green);
+  opacity: 0.6;
+  letter-spacing: 1px;
+}
+
+/* Country Panel Backdrop */
+.country-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 5, 0, 0.85);
+  backdrop-filter: blur(4px);
+  z-index: 199;
+  animation: backdropFade 0.3s ease-out;
+}
+
+@keyframes backdropFade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* ====== SAT TRACKING OVERLAY ====== */
+.sat-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 150;
+  pointer-events: none;
+  animation: satFadeIn 0.5s ease;
+}
+
+@keyframes satFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Crosshair */
+.sat-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 200px;
+  height: 200px;
+}
+
+.crosshair-h {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, 
+    transparent 0%, 
+    rgba(0, 255, 65, 0.1) 20%, 
+    rgba(0, 255, 65, 0.5) 40%, 
+    transparent 47%,
+    transparent 53%, 
+    rgba(0, 255, 65, 0.5) 60%, 
+    rgba(0, 255, 65, 0.1) 80%, 
+    transparent 100%
+  );
+}
+
+.crosshair-v {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, 
+    transparent 0%, 
+    rgba(0, 255, 65, 0.1) 20%, 
+    rgba(0, 255, 65, 0.5) 40%, 
+    transparent 47%,
+    transparent 53%, 
+    rgba(0, 255, 65, 0.5) 60%, 
+    rgba(0, 255, 65, 0.1) 80%, 
+    transparent 100%
+  );
+}
+
+.crosshair-circle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 80px;
+  height: 80px;
+  border: 1px solid rgba(0, 255, 65, 0.4);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: crosshairPulse 2s infinite ease-in-out;
+}
+
+.crosshair-circle.inner {
+  width: 30px;
+  height: 30px;
+  border-color: rgba(0, 255, 65, 0.6);
+  animation-delay: 0.5s;
+}
+
+@keyframes crosshairPulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; }
+  50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+}
+
+/* Corner brackets */
+.sat-corner {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+}
+
+.sat-corner.tl {
+  top: 60px;
+  left: 30px;
+  border-top: 2px solid rgba(0, 255, 65, 0.5);
+  border-left: 2px solid rgba(0, 255, 65, 0.5);
+}
+
+.sat-corner.tr {
+  top: 60px;
+  right: 30px;
+  border-top: 2px solid rgba(0, 255, 65, 0.5);
+  border-right: 2px solid rgba(0, 255, 65, 0.5);
+}
+
+.sat-corner.bl {
+  bottom: 30px;
+  left: 30px;
+  border-bottom: 2px solid rgba(0, 255, 65, 0.5);
+  border-left: 2px solid rgba(0, 255, 65, 0.5);
+}
+
+.sat-corner.br {
+  bottom: 30px;
+  right: 30px;
+  border-bottom: 2px solid rgba(0, 255, 65, 0.5);
+  border-right: 2px solid rgba(0, 255, 65, 0.5);
+}
+
+/* HUD text labels */
+.sat-hud-top {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--hud-green);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-shadow: 0 0 10px var(--hud-green);
+  animation: blink 1.5s infinite step-end;
+}
+
+.sat-hud-bottom {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--hud-green);
+  font-size: 10px;
+  letter-spacing: 2px;
+  opacity: 0.7;
+}

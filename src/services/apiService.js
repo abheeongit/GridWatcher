@@ -1,0 +1,500 @@
+/**
+ * API Service for GridWatcher
+ * Fetches real-time data from various sources
+ */
+
+import { API_CONFIG } from '../config/api.js';
+
+/**
+ * Fetch with timeout and error handling
+ */
+async function fetchWithTimeout(url, options = {}, timeout = 10000) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeout);
+  
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+    
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    
+    return response;
+  } catch (error) {
+    clearTimeout(timeoutId);
+    throw error;
+  }
+}
+
+/**
+ * Fetch live flight data from OpenSky Network
+ */
+export async function fetchFlights(bounds = null) {
+  try {
+    let url = `${API_CONFIG.openSky.baseUrl}/states/all`;
+    
+    // Add bounding box if provided
+    if (bounds) {
+      url += `?lamin=${bounds.south}&lamax=${bounds.north}&lomin=${bounds.west}&lomax=${bounds.east}`;
+    }
+
+    const response = await fetchWithTimeout(url, {}, 15000);
+    const data = await response.json();
+    
+    if (!data.states) return [];
+
+    // Parse OpenSky data format
+    // [0]=icao24, [1]=callsign, [2]=origin_country, [3]=time_position, [4]=last_contact,
+    // [5]=longitude, [6]=latitude, [7]=baro_altitude, [8]=on_ground, [9]=velocity,
+    // [10]=true_track, [11]=vertical_rate, [12]=sensors, [13]=geo_altitude,
+    // [14]=squawk, [15]=spi, [16]=position_source
+    
+    return data.states
+      .filter(state => state[6] !== null && state[5] !== null && !state[8]) // Has position and not on ground
+      .slice(0, 1000) // Limit to 1000 flights for performance
+      .map(state => ({
+        id: `flight-${state[0]}`,
+        category: 'flight',
+        icao24: state[0],
+        callsign: (state[1] || '').trim() || 'Unknown',
+        title: `${(state[1] || '').trim() || 'Unknown'} - ${state[2]}`,
+        location: state[2], // Origin country
+        lat: state[6],
+        lng: state[5],
+        altitude: state[7] || state[13] || 0,
+        velocity: state[9] || 0,
+        heading: state[10] || 0,
+        verticalRate: state[11] || 0,
+        onGround: state[8],
+        timestamp: new Date(state[4] * 1000).toISOString(),
+        description: `Flight ${(state[1] || '').trim()} from ${state[2]} at ${Math.round((state[7] || 0) * 3.281)} ft, ${Math.round((state[9] || 0) * 1.944)} knots`,
+        data: {
+          'Callsign': (state[1] || '').trim() || 'N/A',
+          'Origin': state[2],
+          'Altitude': `${Math.round((state[7] || 0) * 3.281).toLocaleString()} ft`,
+          'Speed': `${Math.round((state[9] || 0) * 1.944)} knots`,
+          'Heading': `${Math.round(state[10] || 0)}°`,
+          'Vertical Rate': `${Math.round((state[11] || 0) * 196.85)} ft/min`,
+        }
+      }));
+  } catch (error) {
+    console.error('Failed to fetch flights:', error);
+    return [];
+  }
+}
+
+/**
+ * Fetch earthquake data from USGS
+ */
+export async function fetchEarthquakes(minMagnitude = 2.5, timeRange = 'day') {
+  try {
+    const timeRanges = {
+      hour: 'all_hour',
+      day: 'all_day',
+      week: 'all_week',
+      month: 'all_month',
+    };
+    
+    const url = `${API_CONFIG.usgs.baseUrl}/query?format=geojson&minmagnitude=${minMagnitude}&orderby=time&limit=100`;
+    
+    const response = await fetchWithTimeout(url);
+    const data = await response.json();
+    
+    return data.features.map(feature => {
+      const props = feature.properties;
+      const coords = feature.geometry.coordinates;
+      const magnitude = props.mag;
+      
+      // Calculate severity based on magnitude
+      let severity = 1;
+      if (magnitude >= 8) severity = 6;
+      else if (magnitude >= 7) severity = 5;
+      else if (magnitude >= 6) severity = 4;
+      else if (magnitude >= 5) severity = 3;
+      else if (magnitude >= 4) severity = 2;
+      
+      return {
+        id: `quake-${feature.id}`,
+        category: 'earthquake',
+        title: `M${magnitude.toFixed(1)} - ${props.place}`,
+        location: props.place,
+        lat: coords[1],
+        lng: coords[0],
+        depth: coords[2],
+        magnitude: magnitude,
+        severity: severity,
+        timestamp: new Date(props.time).toISOString(),
+        description: `${props.type} of magnitude ${magnitude.toFixed(1)} at depth of ${coords[2].toFixed(1)} km. ${props.tsunami ? 'Tsunami warning issued.' : ''}`,
+        url: props.url,
+        data: {
+          'Magnitude': magnitude.toFixed(1),
+          'Depth': `${coords[2].toFixed(1)} km`,
+          'Type': props.type,
+          'Status': props.status,
+          'Felt Reports': props.felt || 'N/A',
+          'Tsunami': props.tsunami ? 'Yes' : 'No',
+          'Alert Level': props.alert || 'None',
+        }
+      };
+    });
+  } catch (error) {
+    console.error('Failed to fetch earthquakes:', error);
+    return [];
+  }
+}
+
+/**
+ * Fetch natural events from NASA EONET
+ */
+export async function fetchNaturalEvents(days = 30) {
+  try {
+    const url = `${API_CONFIG.eonet.baseUrl}/events?days=${days}&status=open`;
+    
+    const response = await fetchWithTimeout(url);
+    const data = await response.json();
+    
+    // Map EONET categories to our categories
+    const categoryMap = {
+      'wildfires': 'wildfire',
+      'volcanoes': 'volcano',
+      'severeStorms': 'storm',
+      'floods': 'flood',
+      'earthquakes': 'earthquake',
+      'drought': 'drought',
+      'seaLakeIce': 'iceberg',
+      'snow': 'severe-weather',
+      'dustHaze': 'severe-weather',
+      'waterColor': 'flood',
+      'landslides': 'earthquake',
+      'manmade': 'news',
+      'tempExtremes': 'severe-weather',
+    };
+
+    return data.events
+      .filter(event => event.geometry && event.geometry.length > 0)
+      .map(event => {
+        const latestGeo = event.geometry[event.geometry.length - 1];
+        const coords = latestGeo.coordinates;
+        const categoryId = event.categories[0]?.id || 'unknown';
+        
+        return {
+          id: `eonet-${event.id}`,
+          category: categoryMap[categoryId] || 'severe-weather',
+          title: event.title,
+          location: event.sources?.[0]?.id || 'Earth',
+          lat: coords[1],
+          lng: coords[0],
+          severity: 2,
+          timestamp: latestGeo.date,
+          description: `${event.title}. Source: ${event.sources?.map(s => s.id).join(', ') || 'NASA EONET'}`,
+          url: event.sources?.[0]?.url,
+          data: {
+            'Category': event.categories[0]?.title || 'Unknown',
+            'Source': event.sources?.map(s => s.id).join(', ') || 'NASA',
+            'Last Updated': new Date(latestGeo.date).toLocaleString(),
+            'Status': event.closed ? 'Closed' : 'Active',
+          }
+        };
+      });
+  } catch (error) {
+    console.error('Failed to fetch natural events:', error);
+    return [];
+  }
+}
+
+/**
+ * Generate conflict/war zone data
+ * Note: In production, you'd use a real conflict API
+ */
+export function getConflictZones() {
+  // Current major conflict zones (as of the knowledge cutoff)
+  // These would be fetched from a real API in production
+  return [
+    {
+      id: 'conflict-ukraine',
+      category: 'conflict',
+      title: 'Ukraine-Russia War',
+      location: 'Ukraine',
+      lat: 48.3794,
+      lng: 31.1656,
+      severity: 4,
+      timestamp: new Date().toISOString(),
+      description: 'Ongoing armed conflict between Ukraine and Russia. Major combat operations continue across eastern and southern regions.',
+      data: {
+        'Status': 'Active War Zone',
+        'Started': 'February 2022',
+        'Type': 'International Armed Conflict',
+        'Affected Area': 'Multiple regions',
+      }
+    },
+    {
+      id: 'conflict-gaza',
+      category: 'conflict',
+      title: 'Israel-Gaza Conflict',
+      location: 'Gaza Strip',
+      lat: 31.3547,
+      lng: 34.3088,
+      severity: 4,
+      timestamp: new Date().toISOString(),
+      description: 'Intense military operations in Gaza Strip. Humanitarian crisis ongoing.',
+      data: {
+        'Status': 'Active Conflict',
+        'Type': 'Armed Conflict',
+        'Affected Area': 'Gaza Strip',
+      }
+    },
+    {
+      id: 'conflict-sudan',
+      category: 'conflict',
+      title: 'Sudan Civil War',
+      location: 'Sudan',
+      lat: 15.5007,
+      lng: 32.5599,
+      severity: 4,
+      timestamp: new Date().toISOString(),
+      description: 'Civil war between Sudanese Armed Forces and Rapid Support Forces. Severe humanitarian impact.',
+      data: {
+        'Status': 'Active Civil War',
+        'Started': 'April 2023',
+        'Type': 'Civil War',
+        'Affected Region': 'Nationwide',
+      }
+    },
+    {
+      id: 'conflict-myanmar',
+      category: 'conflict',
+      title: 'Myanmar Civil War',
+      location: 'Myanmar',
+      lat: 19.7633,
+      lng: 96.0785,
+      severity: 3,
+      timestamp: new Date().toISOString(),
+      description: 'Ongoing civil war following 2021 military coup. Multiple armed resistance groups active.',
+      data: {
+        'Status': 'Active Civil War',
+        'Started': '2021',
+        'Type': 'Civil War',
+      }
+    },
+    {
+      id: 'conflict-syria',
+      category: 'conflict',
+      title: 'Syria Conflict',
+      location: 'Syria',
+      lat: 34.8021,
+      lng: 38.9968,
+      severity: 3,
+      timestamp: new Date().toISOString(),
+      description: 'Ongoing multi-sided civil war with international involvement.',
+      data: {
+        'Status': 'Active Conflict',
+        'Started': '2011',
+        'Type': 'Civil War',
+      }
+    },
+    {
+      id: 'conflict-yemen',
+      category: 'conflict',
+      title: 'Yemen War',
+      location: 'Yemen',
+      lat: 15.5527,
+      lng: 48.5164,
+      severity: 3,
+      timestamp: new Date().toISOString(),
+      description: 'Civil war with Saudi-led coalition involvement. Severe humanitarian crisis.',
+      data: {
+        'Status': 'Active Conflict',
+        'Started': '2014',
+        'Type': 'Civil War / Proxy War',
+      }
+    },
+    {
+      id: 'conflict-ethiopia',
+      category: 'conflict',
+      title: 'Ethiopia - Regional Conflicts',
+      location: 'Ethiopia',
+      lat: 9.145,
+      lng: 40.4897,
+      severity: 2,
+      timestamp: new Date().toISOString(),
+      description: 'Multiple regional conflicts including Amhara and Oromia regions.',
+      data: {
+        'Status': 'Active Insurgencies',
+        'Type': 'Internal Conflict',
+      }
+    },
+    {
+      id: 'conflict-haiti',
+      category: 'conflict',
+      title: 'Haiti Gang Violence Crisis',
+      location: 'Haiti',
+      lat: 18.9712,
+      lng: -72.2852,
+      severity: 3,
+      timestamp: new Date().toISOString(),
+      description: 'Severe gang violence and state collapse. UN mission deployed.',
+      data: {
+        'Status': 'State of Emergency',
+        'Type': 'Gang Warfare / State Collapse',
+      }
+    },
+    {
+      id: 'conflict-drc',
+      category: 'conflict',
+      title: 'DRC - M23 Conflict',
+      location: 'Democratic Republic of Congo',
+      lat: -1.6596,
+      lng: 29.2200,
+      severity: 3,
+      timestamp: new Date().toISOString(),
+      description: 'Armed conflict in eastern DRC involving M23 rebels and other armed groups.',
+      data: {
+        'Status': 'Active Armed Conflict',
+        'Region': 'North Kivu',
+        'Type': 'Insurgency',
+      }
+    },
+  ];
+}
+
+/**
+ * Fetch breaking news with location data
+ * Using mock data - in production, use NewsAPI, GNews, or similar
+ */
+export async function fetchNews() {
+  // In production, you would use:
+  // const url = `${API_CONFIG.gnews.baseUrl}/search?q=breaking&token=${API_CONFIG.gnews.apiKey}`;
+  
+  // Mock breaking news with locations
+  const mockNews = [
+    {
+      id: 'news-001',
+      category: 'news',
+      title: 'Major Summit in Geneva',
+      location: 'Geneva, Switzerland',
+      lat: 46.2044,
+      lng: 6.1432,
+      severity: 1,
+      timestamp: new Date(Date.now() - 2 * 3600000).toISOString(),
+      description: 'World leaders gather for emergency climate summit in Geneva.',
+      data: {
+        'Type': 'Political',
+        'Source': 'Reuters',
+      }
+    },
+    {
+      id: 'news-002',
+      category: 'news',
+      title: 'Tech Industry Announcement',
+      location: 'San Francisco, USA',
+      lat: 37.7749,
+      lng: -122.4194,
+      severity: 1,
+      timestamp: new Date(Date.now() - 4 * 3600000).toISOString(),
+      description: 'Major technology company announces breakthrough in AI development.',
+      data: {
+        'Type': 'Technology',
+        'Source': 'Bloomberg',
+      }
+    },
+    {
+      id: 'news-003',
+      category: 'news',
+      title: 'Economic Summit',
+      location: 'Tokyo, Japan',
+      lat: 35.6762,
+      lng: 139.6503,
+      severity: 1,
+      timestamp: new Date(Date.now() - 6 * 3600000).toISOString(),
+      description: 'G7 finance ministers meet to discuss global economic stability.',
+      data: {
+        'Type': 'Economic',
+        'Source': 'Nikkei',
+      }
+    },
+  ];
+
+  return mockNews;
+}
+
+/**
+ * Aggregate all data sources
+ */
+export async function fetchAllData(options = {}) {
+  const {
+    includeFlights = true,
+    includeEarthquakes = true,
+    includeNaturalEvents = true,
+    includeConflicts = true,
+    includeNews = true,
+  } = options;
+
+  const results = {
+    flights: [],
+    earthquakes: [],
+    naturalEvents: [],
+    conflicts: [],
+    news: [],
+    errors: [],
+  };
+
+  const promises = [];
+
+  if (includeFlights) {
+    promises.push(
+      fetchFlights()
+        .then(data => { results.flights = data; })
+        .catch(err => { results.errors.push({ source: 'flights', error: err.message }); })
+    );
+  }
+
+  if (includeEarthquakes) {
+    promises.push(
+      fetchEarthquakes(2.5)
+        .then(data => { results.earthquakes = data; })
+        .catch(err => { results.errors.push({ source: 'earthquakes', error: err.message }); })
+    );
+  }
+
+  if (includeNaturalEvents) {
+    promises.push(
+      fetchNaturalEvents(30)
+        .then(data => { results.naturalEvents = data; })
+        .catch(err => { results.errors.push({ source: 'naturalEvents', error: err.message }); })
+    );
+  }
+
+  if (includeConflicts) {
+    results.conflicts = getConflictZones();
+  }
+
+  if (includeNews) {
+    promises.push(
+      fetchNews()
+        .then(data => { results.news = data; })
+        .catch(err => { results.errors.push({ source: 'news', error: err.message }); })
+    );
+  }
+
+  await Promise.all(promises);
+
+  // Combine all events into a single array
+  const allEvents = [
+    ...results.flights,
+    ...results.earthquakes,
+    ...results.naturalEvents,
+    ...results.conflicts,
+    ...results.news,
+  ];
+
+  // Log any errors for debugging
+  if (results.errors.length > 0) {
+    console.warn('Some data sources had errors:', results.errors);
+  }
+
+  return allEvents;
+}

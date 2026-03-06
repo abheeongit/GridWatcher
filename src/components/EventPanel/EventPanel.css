@@ -1,0 +1,378 @@
+﻿.event-panel {
+  position: fixed;
+  top: 70px;
+  right: 20px;
+  z-index: 100;
+  width: 380px;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  background: var(--hud-bg);
+  border-left: 2px solid var(--hud-green);
+  border-top: 2px solid var(--hud-green);
+  border-bottom: 2px solid var(--hud-green);
+  box-shadow: 0 0 30px var(--hud-green-dim);
+  animation: slideIn 0.3s ease-out;
+}
+
+.event-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.event-panel::-webkit-scrollbar-thumb {
+  background: var(--hud-green-border);
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+    filter: blur(5px);
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.close-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 24px;
+  height: 24px;
+  background: rgba(0, 20, 0, 0.5);
+  border: 1px solid var(--hud-green-border);
+  color: var(--hud-green);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  z-index: 1;
+}
+
+.close-panel:hover {
+  background: var(--hud-danger);
+  border-color: var(--hud-danger);
+  color: #000;
+}
+
+.close-panel svg {
+  width: 14px;
+  height: 14px;
+}
+
+.event-header {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--hud-green-border);
+}
+
+.event-category {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  border: 1px solid currentColor;
+  margin-bottom: 10px;
+  color: #fff;
+}
+
+.event-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--hud-green);
+  text-shadow: 0 0 10px var(--hud-green-dim);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.event-content {
+  padding: 20px;
+}
+
+.event-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+  border: 1px solid var(--hud-green-border);
+  padding: 12px;
+  background: rgba(0, 20, 0, 0.2);
+}
+
+.meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.meta-label {
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--hud-green);
+  opacity: 0.5;
+}
+
+.meta-value {
+  font-size: 11px;
+  color: var(--hud-green);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.severity-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  font-size: 10px;
+  box-shadow: 0 0 5px currentColor;
+}
+
+.severity-badge[data-severity="1"],
+.severity-badge[data-severity="2"] {
+  background: rgba(34, 197, 94, 0.1);
+  color: #22c55e;
+}
+
+.severity-badge[data-severity="3"],
+.severity-badge[data-severity="4"] {
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+}
+
+.severity-badge[data-severity="5"] {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+}
+
+.event-description {
+  margin-bottom: 20px;
+}
+
+.event-description h4 {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--hud-green);
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--hud-green-border);
+  padding-bottom: 6px;
+  opacity: 0.6;
+}
+
+.event-description p {
+  font-size: 11px;
+  color: var(--hud-green);
+  line-height: 1.7;
+  opacity: 0.85;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.event-data {
+  padding: 0;
+  background: rgba(0, 20, 0, 0.2);
+  border: 1px solid var(--hud-green-border);
+}
+
+.event-data-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(0, 255, 65, 0.1);
+}
+
+.event-data-row:last-child {
+  border-bottom: none;
+}
+
+.event-data-row:hover {
+  background: rgba(0, 255, 65, 0.05);
+}
+
+.conflict-warning {
+  margin-top: 16px;
+  padding: 10px 14px;
+  background: rgba(255, 51, 51, 0.05);
+  border: 1px solid rgba(255, 51, 51, 0.3);
+  color: var(--hud-danger);
+  font-size: 11px;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  animation: bg-pulse 2.5s infinite;
+}
+
+.conflict-panel {
+  border-color: var(--hud-danger);
+}
+
+.conflict-panel .event-title {
+  color: var(--hud-danger);
+  text-shadow: 0 0 10px rgba(255, 51, 51, 0.3);
+}
+
+.event-actions {
+  padding: 16px 20px 20px;
+  border-top: 1px solid var(--hud-green-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Button Base */
+.btn-focus,
+.btn-track,
+.btn-primary {
+  width: 100%;
+  padding: 10px 16px;
+  background: rgba(0, 20, 0, 0.3);
+  border: 1px solid var(--hud-green-border);
+  color: var(--hud-green);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.btn-focus .btn-icon,
+.btn-track .btn-icon,
+.btn-primary .btn-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* Focus Button */
+.btn-focus:hover {
+  background: var(--hud-green);
+  color: #000;
+  box-shadow: 0 0 15px var(--hud-green-dim);
+}
+
+.btn-focus:active {
+  transform: scale(0.98);
+}
+
+/* Copyable Coordinates */
+.coord-value {
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s ease;
+  border-bottom: 1px dashed var(--hud-green-border);
+}
+
+.coord-value:hover {
+  color: var(--hud-green);
+  text-shadow: 0 0 5px var(--hud-green-dim);
+}
+
+.copied-badge {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 8px;
+  color: #000;
+  background: var(--hud-green);
+  padding: 1px 6px;
+  letter-spacing: 1px;
+  animation: copiedFlash 1.5s ease-out forwards;
+}
+
+@keyframes copiedFlash {
+  0% { opacity: 1; transform: translateY(0); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-4px); }
+}
+
+/* Track Flight Button */
+.btn-track {
+  border-style: dashed;
+}
+
+.btn-track:hover {
+  border-style: solid;
+  background: var(--hud-green);
+  color: #000;
+}
+
+.btn-track.active {
+  border-style: solid;
+  border-color: var(--hud-green);
+  background: rgba(0, 255, 65, 0.1);
+  box-shadow: 0 0 15px var(--hud-green-dim);
+  animation: trackPulse 2s infinite;
+}
+
+@keyframes trackPulse {
+  0%, 100% { box-shadow: 0 0 5px var(--hud-green-dim); }
+  50% { box-shadow: 0 0 25px var(--hud-green-dim); }
+}
+
+/* Primary Button */
+.btn-primary {
+  background: rgba(0, 255, 65, 0.05);
+  border-color: var(--hud-green);
+}
+
+.btn-primary::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(0, 255, 65, 0.1), transparent);
+  transition: all 0.5s ease;
+}
+
+.btn-primary:hover {
+  background: var(--hud-green);
+  color: #000;
+  box-shadow: 0 0 20px var(--hud-green-dim);
+}
+
+.btn-primary:hover::before {
+  left: 100%;
+}
+
+.btn-primary.sat-active-btn {
+  background: rgba(255, 51, 51, 0.1);
+  border-color: var(--hud-danger);
+  color: var(--hud-danger);
+  animation: satLockPulse 1.5s infinite;
+}
+
+.btn-primary.sat-active-btn:hover {
+  background: var(--hud-danger);
+  color: #000;
+}
+
+.btn-primary.sat-active-btn .btn-icon {
+  animation: spin 3s linear infinite;
+}
+
+@keyframes satLockPulse {
+  0%, 100% { box-shadow: 0 0 5px rgba(255, 51, 51, 0.15); }
+  50% { box-shadow: 0 0 25px rgba(255, 51, 51, 0.3); }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* SAT active panel */
+.event-panel.sat-active {
+  border-color: var(--hud-green);
+  box-shadow: 0 0 30px var(--hud-green-dim), inset 0 0 30px var(--hud-green-dim);
+}
