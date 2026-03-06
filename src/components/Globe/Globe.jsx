@@ -73,6 +73,15 @@ const Globe = forwardRef(({ events, onMarkerClick, onMarkerHover, onCountryHover
     );
   }, []);
 
+  // Compute correct Euler XYZ rotation to center a lat/lng on the camera
+  const computeFocusRotation = useCallback((lat, lng) => {
+    const p = latLngToVector3(lat, lng, 1);
+    return {
+      x: Math.atan2(p.y, p.z),
+      y: Math.atan2(-p.x, Math.sqrt(p.y * p.y + p.z * p.z)),
+    };
+  }, [latLngToVector3]);
+
   // Initialize Three.js scene
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -650,11 +659,10 @@ const Globe = forwardRef(({ events, onMarkerClick, onMarkerHover, onCountryHover
           const lat = targetMarker.userData.lat ?? targetMarker.userData.event?.lat;
           const lng = targetMarker.userData.lng ?? targetMarker.userData.event?.lng;
           if (lat != null && lng != null) {
-          const phi2 = (90 - lat) * (Math.PI / 180);
-          const theta2 = (lng + 180) * (Math.PI / 180);
+          const focus = computeFocusRotation(lat, lng);
           // Smoothly follow - use stronger lerp for snappier tracking
-          targetRotationRef.current.y += ((-theta2 + Math.PI) - targetRotationRef.current.y) * 0.06;
-          targetRotationRef.current.x += ((phi2 - Math.PI / 2) - targetRotationRef.current.x) * 0.06;
+          targetRotationRef.current.y += (focus.y - targetRotationRef.current.y) * 0.06;
+          targetRotationRef.current.x += (focus.x - targetRotationRef.current.x) * 0.06;
 
           // Update crosshair at target position (throttled - every 5 frames)
           if (!trackingCrosshairRef.current._frameSkip) trackingCrosshairRef.current._frameSkip = 0;
@@ -751,6 +759,7 @@ const Globe = forwardRef(({ events, onMarkerClick, onMarkerHover, onCountryHover
     }
 
     // Add markers for each event
+    const activeFlightIds = new Set();
     events.forEach((event, index) => {
       const category = EVENT_CATEGORIES[event.category];
       const color = category?.color || 0xffffff;
@@ -760,29 +769,38 @@ const Globe = forwardRef(({ events, onMarkerClick, onMarkerHover, onCountryHover
       markerGroup.userData = { eventId: event.id, event, phaseOffset: index * 0.5 };
 
       if (isFlight) {
-        // Flight marker - airplane shape using custom geometry
+        activeFlightIds.add(event.id);
+        // Flight marker - High-tech Fighter Jet Silhouette
         const planeShape = new THREE.Shape();
-        // Simple airplane silhouette
-        planeShape.moveTo(0, 0.012);      // Nose
-        planeShape.lineTo(0.003, 0.004);  // Right fuselage
-        planeShape.lineTo(0.012, 0.002);  // Right wing tip
-        planeShape.lineTo(0.003, 0);      // Right wing root
-        planeShape.lineTo(0.002, -0.006); // Right tail
-        planeShape.lineTo(0.005, -0.01);  // Right horizontal stabilizer
-        planeShape.lineTo(0, -0.008);     // Tail center
-        planeShape.lineTo(-0.005, -0.01); // Left horizontal stabilizer
-        planeShape.lineTo(-0.002, -0.006);// Left tail
-        planeShape.lineTo(-0.003, 0);     // Left wing root
-        planeShape.lineTo(-0.012, 0.002); // Left wing tip
-        planeShape.lineTo(-0.003, 0.004); // Left fuselage
-        planeShape.lineTo(0, 0.012);      // Back to nose
+        
+        // Sleek "Stealth Fighter" Delta Wing Shape
+        planeShape.moveTo(0, 0.022);       // Nose Tip
+        
+        // Right Side
+        planeShape.lineTo(0.003, 0.008);   // Cockpit Shoulder
+        planeShape.lineTo(0.016, -0.012);  // Right Wing Tip (Swept back)
+        planeShape.lineTo(0.004, -0.012);  // Wing-Body Join
+        planeShape.lineTo(0.006, -0.018);  // Right Tail Fin
+        planeShape.lineTo(0.002, -0.018);  // Right Engine
+        planeShape.lineTo(0, -0.015);      // Center Exhaust Notch
+        
+        // Left Side (Mirrored)
+        planeShape.lineTo(-0.002, -0.018); // Left Engine
+        planeShape.lineTo(-0.006, -0.018); // Left Tail Fin
+        planeShape.lineTo(-0.004, -0.012); // Wing-Body Join
+        planeShape.lineTo(-0.016, -0.012); // Left Wing Tip
+        planeShape.lineTo(-0.003, 0.008);  // Cockpit Shoulder
+        
+        planeShape.lineTo(0, 0.022);       // Close Loop
         
         const planeGeometry = new THREE.ShapeGeometry(planeShape);
         const planeMaterial = new THREE.MeshBasicMaterial({
           color: color,
           transparent: true,
-          opacity: 0.95,
+          opacity: 1.0,
           side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending, // HUD Glow effect
+          depthWrite: false
         });
         const plane = new THREE.Mesh(planeGeometry, planeMaterial);
         
@@ -842,6 +860,13 @@ const Globe = forwardRef(({ events, onMarkerClick, onMarkerHover, onCountryHover
 
       markerGroupRef.current.add(markerGroup);
     });
+
+    // Clean up stale flight trail data for flights that no longer exist
+    for (const trailId of Object.keys(flightTrailRef.current)) {
+      if (!activeFlightIds.has(trailId)) {
+        delete flightTrailRef.current[trailId];
+      }
+    }
   }, [events, latLngToVector3]);
 
   // Mouse/touch event handlers
@@ -1090,10 +1115,9 @@ const Globe = forwardRef(({ events, onMarkerClick, onMarkerHover, onCountryHover
       return autoRotateRef.current;
     },
     focusOnLocation: (lat, lng) => {
-      const phi = (90 - lat) * (Math.PI / 180);
-      const theta = (lng + 180) * (Math.PI / 180);
-      targetRotationRef.current.y = -theta + Math.PI;
-      targetRotationRef.current.x = phi - Math.PI / 2;
+      const focus = computeFocusRotation(lat, lng);
+      targetRotationRef.current.y = focus.y;
+      targetRotationRef.current.x = focus.x;
       targetZoomRef.current = 1.8;
       autoRotateRef.current = false;
     },
@@ -1108,10 +1132,9 @@ const Globe = forwardRef(({ events, onMarkerClick, onMarkerHover, onCountryHover
         lng = marker.userData.lng ?? marker.userData.event?.lng ?? fallbackLng;
       }
       if (lat != null && lng != null) {
-        const phi = (90 - lat) * (Math.PI / 180);
-        const theta = (lng + 180) * (Math.PI / 180);
-        targetRotationRef.current.y = -theta + Math.PI;
-        targetRotationRef.current.x = phi - Math.PI / 2;
+        const focus = computeFocusRotation(lat, lng);
+        targetRotationRef.current.y = focus.y;
+        targetRotationRef.current.x = focus.x;
         targetZoomRef.current = 1.8;
         autoRotateRef.current = false;
       }
@@ -1140,10 +1163,9 @@ const Globe = forwardRef(({ events, onMarkerClick, onMarkerHover, onCountryHover
         const lat = flightMarker.userData.lat ?? flightMarker.userData.event?.lat;
         const lng = flightMarker.userData.lng ?? flightMarker.userData.event?.lng;
         if (lat != null && lng != null) {
-          const phi = (90 - lat) * (Math.PI / 180);
-          const theta = (lng + 180) * (Math.PI / 180);
-          targetRotationRef.current.y = -theta + Math.PI;
-          targetRotationRef.current.x = phi - Math.PI / 2;
+          const focus = computeFocusRotation(lat, lng);
+          targetRotationRef.current.y = focus.y;
+          targetRotationRef.current.x = focus.x;
           targetZoomRef.current = 1.8;
           autoRotateRef.current = false;
         }
@@ -1189,14 +1211,13 @@ const Globe = forwardRef(({ events, onMarkerClick, onMarkerHover, onCountryHover
         focusLng = targetMarker.userData.lng ?? targetMarker.userData.event?.lng ?? event.lng;
       }
 
-      const phi = (90 - focusLat) * (Math.PI / 180);
-      const theta = (focusLng + 180) * (Math.PI / 180);
-      targetRotationRef.current.y = -theta + Math.PI;
-      targetRotationRef.current.x = phi - Math.PI / 2;
+      const focus = computeFocusRotation(focusLat, focusLng);
+      targetRotationRef.current.y = focus.y;
+      targetRotationRef.current.x = focus.x;
 
       return true;
     }
-  }), []);
+  }), [computeFocusRotation]);
 
   // Update green effect
   useEffect(() => {

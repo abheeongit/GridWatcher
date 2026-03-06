@@ -40,6 +40,18 @@ body,
   overflow: hidden;
 }
 
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Smooth scrolling for scrollable containers */
+.country-panel-content,
+.event-list-content,
+.event-panel {
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+}
+
 a {
   font-weight: 500;
   color: var(--hud-green);

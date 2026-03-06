@@ -24,15 +24,19 @@
 
 @keyframes slideIn {
   from {
-    transform: translateX(100%);
+    transform: translateX(100%) translateZ(0);
     opacity: 0;
     filter: blur(5px);
   }
   to {
-    transform: translateX(0);
+    transform: translateX(0) translateZ(0);
     opacity: 1;
     filter: blur(0);
   }
+}
+
+.event-panel {
+  will-change: transform;
 }
 
 .close-panel {
@@ -237,7 +241,7 @@
   text-transform: uppercase;
   letter-spacing: 2px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.2s ease, transform 0.1s ease;
   display: flex;
   align-items: center;
   justify-content: center;

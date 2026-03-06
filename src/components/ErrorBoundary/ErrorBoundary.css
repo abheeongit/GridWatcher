@@ -1,0 +1,69 @@
+.error-boundary {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  z-index: 9999;
+  background: #000;
+  color: var(--hud-green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.error-boundary-content {
+  text-align: center;
+  max-width: 500px;
+  padding: 40px;
+  border: 2px solid var(--hud-danger);
+  box-shadow: 0 0 30px rgba(255, 51, 51, 0.2);
+  background: rgba(20, 0, 0, 0.5);
+}
+
+.error-boundary .error-icon {
+  font-size: 48px;
+  color: var(--hud-danger);
+  margin-bottom: 16px;
+  animation: blink 1s infinite step-end;
+}
+
+.error-boundary .error-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--hud-danger);
+  margin: 0 0 16px;
+  text-shadow: 0 0 10px rgba(255, 51, 51, 0.3);
+}
+
+.error-boundary .error-message {
+  font-size: 11px;
+  line-height: 1.8;
+  opacity: 0.8;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin: 0 0 24px;
+}
+
+.error-retry-btn {
+  background: rgba(0, 20, 0, 0.5);
+  border: 1px solid var(--hud-green);
+  color: var(--hud-green);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  padding: 12px 24px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.error-retry-btn:hover {
+  background: var(--hud-green);
+  color: #000;
+  box-shadow: 0 0 15px rgba(0, 255, 65, 0.3);
+}

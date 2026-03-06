@@ -1,16 +1,67 @@
-# React + Vite
+# GRID_WATCHER
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Global Surveillance System** — A real-time 3D globe that monitors events happening across the world.
 
-Currently, two official plugins are available:
+![GridWatcher](https://img.shields.io/badge/version-1.5-brightgreen) ![React](https://img.shields.io/badge/React-19-blue) ![Three.js](https://img.shields.io/badge/Three.js-0.183-black)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Overview
 
-## React Compiler
+GridWatcher is a military-HUD-themed web application that renders an interactive 3D Earth and plots live data from multiple sources — flights, earthquakes, storms, wildfires, volcanic activity, conflicts, and breaking news. Click any country to pull its latest news feed. Track individual flights with projected paths and trail history. Engage satellite tracking mode for a locked-on view of any event.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Features
 
-## Expanding the ESLint configuration
+- **Interactive 3D Globe** — Rotate, zoom, and click. Tactical (green wireframe) and satellite (NASA imagery) display modes.
+- **Live Data Feeds** — Flights (OpenSky Network), earthquakes (USGS), natural disasters (NASA EONET), active conflict zones, and breaking news.
+- **Country Intel Panel** — Click any country to view its latest news via Google News RSS with a radar-sweep loading animation.
+- **Flight Tracking** — Select any aircraft to see its projected path, trail history, heading, altitude, and speed.
+- **SAT Tracking** — Lock the camera onto any event or flight with a crosshair overlay and continuous follow.
+- **Filter Controls** — Toggle categories on/off with HUD-style switches. Master enable/disable.
+- **Real-time Stats** — Header displays live counts for aerial, meteorological, hazard, and hostile signals.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React 19, Vite 7 |
+| 3D Rendering | Three.js |
+| Data Sources | OpenSky Network, USGS, NASA EONET, Google News RSS |
+| Styling | Custom CSS with HUD theme variables |
+| Font | JetBrains Mono |
+
+## Getting Started
+
+```bash
+# Install dependencies
+npm install
+
+# Start dev server
+npm run dev
+
+# Build for production
+npm run build
+```
+
+The app runs at `http://localhost:5173` by default.
+
+## Project Structure
+
+```
+src/
+├── components/
+│   ├── Globe/          # 3D globe with Three.js
+│   ├── Header/         # Top bar with stats and clock
+│   ├── FiltersPanel/   # Category toggle switches
+│   ├── EventList/      # Latest intel feed sidebar
+│   ├── EventPanel/     # Event detail view
+│   ├── CountryPanel/   # Country news with radar loader
+│   ├── GlobeControls/  # Zoom, rotate, mode switches
+│   ├── Tooltip/        # Hover tooltips
+│   └── LoadingScreen/  # Initial load animation
+├── services/           # API fetch logic
+├── hooks/              # Event state management
+└── config/             # API endpoints and categories
+```
+
+## License
+
+MIT

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, memo } from 'react';
 import './GlobeControls.css';
 
 function GlobeControls({ onZoomIn, onZoomOut, onReset, onToggleRotation, greenEffectEnabled, onToggleGreenEffect, globeMode, onToggleGlobeMode }) {
@@ -72,4 +72,4 @@ function GlobeControls({ onZoomIn, onZoomOut, onReset, onToggleRotation, greenEf
   );
 }
 
-export default GlobeControls;
+export default memo(GlobeControls);

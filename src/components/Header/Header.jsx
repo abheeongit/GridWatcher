@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo } from 'react';
 import { useEvents } from '../../hooks/useEvents';
 import './Header.css';
 
@@ -101,4 +101,4 @@ function Header() {
   );
 }
 
-export default Header;
+export default memo(Header);

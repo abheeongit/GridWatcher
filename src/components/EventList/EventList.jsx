@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useEvents, getRelativeTime } from '../../hooks/useEvents';
 import { EVENT_CATEGORIES } from '../../config/api';
 import './EventList.css';
@@ -49,4 +50,4 @@ function EventList({ onEventClick }) {
   );
 }
 
-export default EventList;
+export default memo(EventList);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, memo } from 'react';
 import { useEvents, formatTimestamp } from '../../hooks/useEvents';
 import { EVENT_CATEGORIES } from '../../config/api';
 import './EventPanel.css';
@@ -153,4 +153,4 @@ function EventPanel({ onFocus, onTrackFlight, onSatTrack }) {
   );
 }
 
-export default EventPanel;
+export default memo(EventPanel);

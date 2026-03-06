@@ -1,131 +1,379 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo } from 'react';
 import './CountryPanel.css';
 
-// Map country names to ISO codes for news API
+// Comprehensive country name to ISO code mapping
 const COUNTRY_CODES = {
+  // North America
   'United States of America': 'us',
   'United States': 'us',
   'USA': 'us',
-  'United Kingdom': 'gb',
-  'Russia': 'ru',
-  'China': 'cn',
-  'Germany': 'de',
-  'France': 'fr',
-  'Japan': 'jp',
-  'India': 'in',
-  'Brazil': 'br',
   'Canada': 'ca',
-  'Australia': 'au',
-  'Italy': 'it',
-  'Spain': 'es',
   'Mexico': 'mx',
-  'South Korea': 'kr',
-  'Indonesia': 'id',
-  'Turkey': 'tr',
-  'Saudi Arabia': 'sa',
+  'Guatemala': 'gt',
+  'Belize': 'bz',
+  'Honduras': 'hn',
+  'El Salvador': 'sv',
+  'Nicaragua': 'ni',
+  'Costa Rica': 'cr',
+  'Panama': 'pa',
+  'Cuba': 'cu',
+  'Jamaica': 'jm',
+  'Haiti': 'ht',
+  'Dominican Republic': 'do',
+  'Dominican Rep.': 'do',
+  'Trinidad and Tobago': 'tt',
+  'Bahamas': 'bs',
+  'The Bahamas': 'bs',
+  'Barbados': 'bb',
+
+  // South America
+  'Brazil': 'br',
   'Argentina': 'ar',
-  'South Africa': 'za',
-  'Egypt': 'eg',
-  'Pakistan': 'pk',
-  'Nigeria': 'ng',
-  'Poland': 'pl',
-  'Ukraine': 'ua',
-  'Netherlands': 'nl',
-  'Belgium': 'be',
-  'Sweden': 'se',
-  'Norway': 'no',
-  'Denmark': 'dk',
-  'Finland': 'fi',
-  'Switzerland': 'ch',
-  'Austria': 'at',
-  'Ireland': 'ie',
-  'Portugal': 'pt',
-  'Greece': 'gr',
-  'Israel': 'il',
-  'United Arab Emirates': 'ae',
-  'Thailand': 'th',
-  'Vietnam': 'vn',
-  'Philippines': 'ph',
-  'Malaysia': 'my',
-  'Singapore': 'sg',
-  'New Zealand': 'nz',
   'Colombia': 'co',
   'Chile': 'cl',
   'Peru': 'pe',
   'Venezuela': 've',
+  'Ecuador': 'ec',
+  'Bolivia': 'bo',
+  'Paraguay': 'py',
+  'Uruguay': 'uy',
+  'Guyana': 'gy',
+  'Suriname': 'sr',
+
+  // Europe
+  'United Kingdom': 'gb',
+  'Germany': 'de',
+  'France': 'fr',
+  'Italy': 'it',
+  'Spain': 'es',
+  'Portugal': 'pt',
+  'Netherlands': 'nl',
+  'Belgium': 'be',
+  'Switzerland': 'ch',
+  'Austria': 'at',
+  'Sweden': 'se',
+  'Norway': 'no',
+  'Denmark': 'dk',
+  'Finland': 'fi',
+  'Ireland': 'ie',
+  'Poland': 'pl',
   'Czech Republic': 'cz',
   'Czechia': 'cz',
   'Romania': 'ro',
   'Hungary': 'hu',
+  'Greece': 'gr',
+  'Ukraine': 'ua',
+  'Bulgaria': 'bg',
+  'Croatia': 'hr',
+  'Slovakia': 'sk',
+  'Slovenia': 'si',
+  'Serbia': 'rs',
+  'Republic of Serbia': 'rs',
+  'Lithuania': 'lt',
+  'Latvia': 'lv',
+  'Estonia': 'ee',
+  'Iceland': 'is',
+  'Luxembourg': 'lu',
+  'Malta': 'mt',
+  'Cyprus': 'cy',
+  'Albania': 'al',
+  'North Macedonia': 'mk',
+  'Macedonia': 'mk',
+  'Montenegro': 'me',
+  'Bosnia and Herzegovina': 'ba',
+  'Bosnia and Herz.': 'ba',
+  'Moldova': 'md',
+  'Belarus': 'by',
+  'Kosovo': 'xk',
+
+  // Asia
+  'Russia': 'ru',
+  'China': 'cn',
+  'Japan': 'jp',
+  'India': 'in',
+  'South Korea': 'kr',
+  'Republic of Korea': 'kr',
+  'North Korea': 'kp',
+  'Dem. Rep. Korea': 'kp',
+  'Indonesia': 'id',
+  'Thailand': 'th',
+  'Vietnam': 'vn',
+  'Viet Nam': 'vn',
+  'Philippines': 'ph',
+  'Malaysia': 'my',
+  'Singapore': 'sg',
+  'Myanmar': 'mm',
+  'Cambodia': 'kh',
+  'Laos': 'la',
+  'Lao PDR': 'la',
+  'Bangladesh': 'bd',
+  'Sri Lanka': 'lk',
+  'Nepal': 'np',
+  'Pakistan': 'pk',
+  'Afghanistan': 'af',
+  'Kazakhstan': 'kz',
+  'Uzbekistan': 'uz',
+  'Turkmenistan': 'tm',
+  'Tajikistan': 'tj',
+  'Kyrgyzstan': 'kg',
+  'Mongolia': 'mn',
+  'Taiwan': 'tw',
+
+  // Middle East
+  'Turkey': 'tr',
+  'Saudi Arabia': 'sa',
+  'United Arab Emirates': 'ae',
+  'Israel': 'il',
+  'Iran': 'ir',
+  'Iraq': 'iq',
+  'Syria': 'sy',
+  'Jordan': 'jo',
+  'Lebanon': 'lb',
+  'Yemen': 'ye',
+  'Oman': 'om',
+  'Kuwait': 'kw',
+  'Qatar': 'qa',
+  'Bahrain': 'bh',
+  'Palestine': 'ps',
+  'Georgia': 'ge',
+  'Armenia': 'am',
+  'Azerbaijan': 'az',
+
+  // Africa
+  'South Africa': 'za',
+  'Egypt': 'eg',
+  'Nigeria': 'ng',
+  'Kenya': 'ke',
+  'Ethiopia': 'et',
+  'Ghana': 'gh',
+  'Tanzania': 'tz',
+  'United Republic of Tanzania': 'tz',
+  'Algeria': 'dz',
+  'Morocco': 'ma',
+  'Tunisia': 'tn',
+  'Libya': 'ly',
+  'Sudan': 'sd',
+  'South Sudan': 'ss',
+  'S. Sudan': 'ss',
+  'Uganda': 'ug',
+  'Mozambique': 'mz',
+  'Madagascar': 'mg',
+  'Angola': 'ao',
+  'Cameroon': 'cm',
+  'Ivory Coast': 'ci',
+  "Côte d'Ivoire": 'ci',
+  'Senegal': 'sn',
+  'Zimbabwe': 'zw',
+  'Zambia': 'zm',
+  'Mali': 'ml',
+  'Burkina Faso': 'bf',
+  'Niger': 'ne',
+  'Chad': 'td',
+  'Somalia': 'so',
+  'Democratic Republic of the Congo': 'cd',
+  'Dem. Rep. Congo': 'cd',
+  'Republic of the Congo': 'cg',
+  'Congo': 'cg',
+  'Gabon': 'ga',
+  'Namibia': 'na',
+  'Botswana': 'bw',
+  'Rwanda': 'rw',
+  'Burundi': 'bi',
+  'Benin': 'bj',
+  'Togo': 'tg',
+  'Sierra Leone': 'sl',
+  'Liberia': 'lr',
+  'Central African Republic': 'cf',
+  'Central African Rep.': 'cf',
+  'Eritrea': 'er',
+  'Malawi': 'mw',
+  'Mauritania': 'mr',
+  'Equatorial Guinea': 'gq',
+  'Eq. Guinea': 'gq',
+  'Djibouti': 'dj',
+  'Lesotho': 'ls',
+  'Eswatini': 'sz',
+  'Swaziland': 'sz',
+  'Guinea': 'gn',
+  'Guinea-Bissau': 'gw',
+  'Gambia': 'gm',
+  'The Gambia': 'gm',
+  'Cabo Verde': 'cv',
+  'Cape Verde': 'cv',
+  'Mauritius': 'mu',
+  'Comoros': 'km',
+  'Seychelles': 'sc',
+  'W. Sahara': 'eh',
+  'Western Sahara': 'eh',
+  'Somaliland': 'so',
+
+  // Oceania
+  'Australia': 'au',
+  'New Zealand': 'nz',
+  'Papua New Guinea': 'pg',
+  'Fiji': 'fj',
+  'Solomon Islands': 'sb',
+  'Solomon Is.': 'sb',
+  'Vanuatu': 'vu',
+  'New Caledonia': 'nc',
 };
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diffMs = now - date;
+  const diffHrs = Math.floor(diffMs / (1000 * 60 * 60));
+  
+  if (diffHrs < 1) return 'Just now';
+  if (diffHrs < 24) return `${diffHrs}h ago`;
+  const diffDays = Math.floor(diffHrs / 24);
+  if (diffDays === 1) return '1 day ago';
+  if (diffDays < 7) return `${diffDays} days ago`;
+  return date.toLocaleDateString();
+}
 
 function CountryPanel({ countryName, onClose }) {
   const [news, setNews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [statusIdx, setStatusIdx] = useState(0);
+
+  const STATUS_MESSAGES = [
+    'ESTABLISHING SECURE LINK...',
+    'SCANNING INTEL SOURCES...',
+    'DECRYPTING DATA STREAM...',
+    'COMPILING SIGNAL FEED...',
+  ];
+
+  useEffect(() => {
+    if (!loading) return;
+    const interval = setInterval(() => {
+      setStatusIdx(i => (i + 1) % 4);
+    }, 1800);
+    return () => clearInterval(interval);
+  }, [loading]);
 
   useEffect(() => {
     if (!countryName) return;
+
+    const controller = new AbortController();
+
+    const extractSource = (title) => {
+      const match = title?.match(/ - ([^-]+)$/);
+      return match ? match[1].trim() : null;
+    };
+
+    const parseRssXml = (xmlText) => {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlText, 'text/xml');
+      const items = doc.querySelectorAll('item');
+      const results = [];
+      items.forEach((item, idx) => {
+        const rawTitle = item.querySelector('title')?.textContent || '';
+        results.push({
+          id: idx,
+          title: rawTitle.replace(/ - [^-]+$/, '') || 'News headline',
+          source: item.querySelector('source')?.textContent || extractSource(rawTitle) || 'News',
+          link: item.querySelector('link')?.textContent || '',
+          pubDate: item.querySelector('pubDate')?.textContent || '',
+        });
+      });
+      return results;
+    };
+
+    const fetchRssFeed = async (rssUrl) => {
+      // Try direct fetch first (works in some environments)
+      try {
+        const resp = await fetch(rssUrl, { signal: controller.signal });
+        if (resp.ok) {
+          const text = await resp.text();
+          if (text.includes('<rss') || text.includes('<channel')) {
+            return parseRssXml(text);
+          }
+        }
+      } catch (e) {
+        if (e.name === 'AbortError') throw e;
+      }
+
+      // Fallback: CORS proxy
+      const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(rssUrl)}`;
+      try {
+        const resp = await fetch(proxyUrl, { signal: controller.signal });
+        if (resp.ok) {
+          const text = await resp.text();
+          if (text.includes('<rss') || text.includes('<channel')) {
+            return parseRssXml(text);
+          }
+        }
+      } catch (e) {
+        if (e.name === 'AbortError') throw e;
+        console.warn('CORS proxy RSS fetch failed', e);
+      }
+
+      // Last resort: rss2json (may be rate-limited)
+      const rss2jsonUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}&count=20`;
+      try {
+        const resp = await fetch(rss2jsonUrl, { signal: controller.signal });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data.status === 'ok' && data.items) {
+            return data.items.map((item, idx) => ({
+              id: idx,
+              title: item.title?.replace(/ - [^-]+$/, '') || 'News headline',
+              source: item.author || extractSource(item.title) || 'News',
+              link: item.link,
+              pubDate: item.pubDate,
+            }));
+          }
+        }
+      } catch (e) {
+        if (e.name === 'AbortError') throw e;
+        console.warn('rss2json fallback failed', e);
+      }
+
+      return [];
+    };
 
     const fetchNews = async () => {
       setLoading(true);
       setError(null);
       
       try {
-        // Use Wikipedia API to get country summary as fallback
-        const wikiUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(countryName)}`;
-        
-        // Try to get news from a free RSS feed via RSS2JSON
         const countryCode = COUNTRY_CODES[countryName] || null;
         let newsItems = [];
         
+        // Strategy 1: Country-specific Google News RSS (localized)
         if (countryCode) {
-          // Use Google News RSS via rss2json
           const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(countryName)}&hl=en&gl=${countryCode.toUpperCase()}&ceid=${countryCode.toUpperCase()}:en`;
-          const rss2jsonUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}&count=10`;
-          
           try {
-            const rssResponse = await fetch(rss2jsonUrl);
-            if (rssResponse.ok) {
-              const rssData = await rssResponse.json();
-              if (rssData.status === 'ok' && rssData.items) {
-                newsItems = rssData.items.slice(0, 8).map((item, idx) => ({
-                  id: idx,
-                  title: item.title?.replace(/ - .*$/, '') || 'News headline',
-                  source: item.author || extractSource(item.title) || 'News',
-                  link: item.link,
-                  pubDate: item.pubDate,
-                }));
-              }
-            }
+            newsItems = await fetchRssFeed(rssUrl);
           } catch (e) {
-            console.warn('RSS fetch failed', e);
+            if (e.name === 'AbortError') return;
           }
         }
         
-        // If no news found, try a general search
-        if (newsItems.length === 0) {
-          const generalRss = `https://news.google.com/rss/search?q=${encodeURIComponent(countryName + ' news')}&hl=en`;
-          const generalUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(generalRss)}&count=8`;
-          
+        // Strategy 2: General name-based search (works for ALL countries)
+        if (newsItems.length < 10) {
+          const generalRss = `https://news.google.com/rss/search?q=${encodeURIComponent(countryName + ' news today')}&hl=en`;
           try {
-            const genResponse = await fetch(generalUrl);
-            if (genResponse.ok) {
-              const genData = await genResponse.json();
-              if (genData.status === 'ok' && genData.items) {
-                newsItems = genData.items.slice(0, 8).map((item, idx) => ({
-                  id: idx,
-                  title: item.title?.replace(/ - .*$/, '') || 'News headline',
-                  source: item.author || extractSource(item.title) || 'News',
-                  link: item.link,
-                  pubDate: item.pubDate,
-                }));
-              }
-            }
+            const additional = await fetchRssFeed(generalRss);
+            const existingTitles = new Set(newsItems.map(n => n.title.toLowerCase().trim()));
+            const filtered = additional.filter(item => !existingTitles.has(item.title.toLowerCase().trim()));
+            newsItems = [...newsItems, ...filtered];
           } catch (e) {
-            console.warn('General RSS fetch failed', e);
+            if (e.name === 'AbortError') return;
           }
         }
+
+        // Deduplicate and cap at 20
+        const seen = new Set();
+        newsItems = newsItems.filter(item => {
+          const key = item.title.toLowerCase().trim();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        }).slice(0, 20).map((item, idx) => ({ ...item, id: idx }));
         
         setNews(newsItems);
         
@@ -133,6 +381,7 @@ function CountryPanel({ countryName, onClose }) {
           setError('No recent news found for this region');
         }
       } catch (e) {
+        if (e.name === 'AbortError') return;
         console.error('Failed to fetch news:', e);
         setError('Failed to fetch news data');
       } finally {
@@ -141,27 +390,9 @@ function CountryPanel({ countryName, onClose }) {
     };
 
     fetchNews();
+
+    return () => controller.abort();
   }, [countryName]);
-
-  const extractSource = (title) => {
-    const match = title?.match(/ - ([^-]+)$/);
-    return match ? match[1].trim() : null;
-  };
-
-  const formatDate = (dateStr) => {
-    if (!dateStr) return '';
-    const date = new Date(dateStr);
-    const now = new Date();
-    const diffMs = now - date;
-    const diffHrs = Math.floor(diffMs / (1000 * 60 * 60));
-    
-    if (diffHrs < 1) return 'Just now';
-    if (diffHrs < 24) return `${diffHrs}h ago`;
-    const diffDays = Math.floor(diffHrs / 24);
-    if (diffDays === 1) return '1 day ago';
-    if (diffDays < 7) return `${diffDays} days ago`;
-    return date.toLocaleDateString();
-  };
 
   if (!countryName) return null;
 
@@ -187,8 +418,38 @@ function CountryPanel({ countryName, onClose }) {
         
         {loading && (
           <div className="loading-intel">
-            <div className="scan-line"></div>
-            <span>ACQUIRING DATA STREAM...</span>
+            {/* Radar sweep */}
+            <div className="radar-container">
+              <div className="radar-grid"></div>
+              <div className="radar-sweep"></div>
+              <div className="radar-ring r1"></div>
+              <div className="radar-ring r2"></div>
+              <div className="radar-ring r3"></div>
+              <div className="reticle-h"></div>
+              <div className="reticle-v"></div>
+              <div className="radar-core"></div>
+              <div className="radar-blip b1"></div>
+              <div className="radar-blip b2"></div>
+              <div className="radar-blip b3"></div>
+            </div>
+
+            {/* Data stream lines */}
+            <div className="data-stream">
+              <div className="stream-line"></div>
+              <div className="stream-line d2"></div>
+              <div className="stream-line d3"></div>
+            </div>
+
+            {/* Status readout */}
+            <div className="status-readout">
+              <span className="status-label">STATUS //</span>
+              <span className="status-msg" key={statusIdx}>{STATUS_MESSAGES[statusIdx]}</span>
+            </div>
+
+            {/* Progress bar */}
+            <div className="scan-progress">
+              <div className="scan-progress-bar"></div>
+            </div>
           </div>
         )}
         
@@ -226,4 +487,4 @@ function CountryPanel({ countryName, onClose }) {
   );
 }
 
-export default CountryPanel;
+export default memo(CountryPanel);

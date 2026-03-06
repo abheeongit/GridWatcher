@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, createContext, useContext, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, createContext, useContext, useRef } from 'react';
 import { fetchAllData } from '../services/apiService';
 import { CATEGORY_LIST } from '../config/api';
 
@@ -58,17 +58,20 @@ export function EventsProvider({ children }) {
   }, [loadEvents]);
 
   // Get filtered events - default to showing if category not in filters
-  const filteredEvents = events.filter(event => filters[event.category] !== false);
+  const filteredEvents = useMemo(
+    () => events.filter(event => filters[event.category] !== false),
+    [events, filters]
+  );
 
-  // Calculate stats
-  const stats = {
+  // Calculate stats (memoized to avoid re-filtering on every render)
+  const stats = useMemo(() => ({
     total: events.length,
     flights: events.filter(e => e.category === 'flight').length,
     weather: events.filter(e => ['storm', 'severe-weather', 'flood', 'drought'].includes(e.category)).length,
     disaster: events.filter(e => ['earthquake', 'volcano', 'wildfire', 'tsunami'].includes(e.category)).length,
     conflicts: events.filter(e => e.category === 'conflict').length,
     news: events.filter(e => e.category === 'news').length
-  };
+  }), [events]);
 
   // Toggle filter
   const toggleFilter = useCallback((category) => {

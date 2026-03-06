@@ -1,5 +1,6 @@
 import { useRef, useState, useCallback } from 'react';
 import { EventsProvider, useEvents } from './hooks/useEvents';
+import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
 import Globe from './components/Globe/Globe';
 import Header from './components/Header/Header';
 import FiltersPanel from './components/FiltersPanel/FiltersPanel';
@@ -160,9 +161,11 @@ function AppContent() {
 
 function App() {
   return (
-    <EventsProvider>
-      <AppContent />
-    </EventsProvider>
+    <ErrorBoundary>
+      <EventsProvider>
+        <AppContent />
+      </EventsProvider>
+    </ErrorBoundary>
   );
 }
 

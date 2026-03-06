@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 24px;
+  padding: 6px 20px;
   background: var(--hud-bg);
   border-bottom: 2px solid var(--hud-green);
 }
@@ -37,9 +37,9 @@
 .logo {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   border: 1px solid var(--hud-green-border);
-  padding: 6px 14px;
+  padding: 4px 10px;
   background: rgba(0, 20, 0, 0.3);
 }
 
@@ -48,8 +48,8 @@
 }
 
 .logo-icon {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   color: var(--hud-green);
   filter: drop-shadow(0 0 5px var(--hud-green));
 }
@@ -61,7 +61,7 @@
 }
 
 .logo-text {
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 3px;
   color: var(--hud-green);
@@ -117,7 +117,8 @@
   flex: 1;
   background: var(--hud-green);
   opacity: 0.5;
-  transition: height 0.2s ease;
+  transition: height 0.15s ease;
+  will-change: height;
 }
 
 .system-status {
@@ -154,8 +155,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 6px 18px;
-  min-width: 80px;
+  padding: 4px 14px;
+  min-width: 65px;
   border-right: 1px solid var(--hud-green-border);
 }
 
@@ -167,7 +168,7 @@
   background: rgba(0, 20, 0, 0.3);
   border: none;
   border-right: 1px solid var(--hud-green-border);
-  padding: 6px 18px;
+  padding: 4px 14px;
   cursor: pointer;
   transition: all 0.2s ease;
   color: var(--hud-green);
@@ -219,12 +220,13 @@
 }
 
 .stat-value {
-  font-size: 18px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--hud-green);
   font-family: monospace;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
+  transition: color 0.3s ease, text-shadow 0.3s ease;
 }
 
 .stat-label {
@@ -239,14 +241,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   border: 1px solid var(--hud-green-border);
-  padding: 6px 14px;
+  padding: 4px 10px;
   background: rgba(0, 20, 0, 0.3);
 }
 
 .current-time {
-  font-size: 18px;
+  font-size: 14px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--hud-green);

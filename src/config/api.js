@@ -31,13 +31,13 @@ export const API_CONFIG = {
   // NewsData.io - Free tier available
   newsData: {
     baseUrl: 'https://newsdata.io/api/1',
-    apiKey: 'pub_demo', // Replace with your API key
+    apiKey: import.meta.env.VITE_NEWSDATA_API_KEY || 'pub_demo',
   },
 
   // GNews API - Free tier
   gnews: {
     baseUrl: 'https://gnews.io/api/v4',
-    apiKey: 'demo', // Replace with your API key
+    apiKey: import.meta.env.VITE_GNEWS_API_KEY || 'demo',
   },
 
   // Proxy for CORS issues (optional - use your own or a service)

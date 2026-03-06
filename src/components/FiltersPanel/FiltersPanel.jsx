@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useEvents } from '../../hooks/useEvents';
 import { CATEGORY_LIST } from '../../config/api';
 import './FiltersPanel.css';
@@ -68,4 +69,4 @@ function FiltersPanel() {
   );
 }
 
-export default FiltersPanel;
+export default memo(FiltersPanel);

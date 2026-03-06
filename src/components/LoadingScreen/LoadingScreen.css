@@ -4,15 +4,34 @@
   left: 0;
   width: 100%;
   height: 100vh;
-  z-index: 1000;
-  background: #000;
+  z-index: 9999;
+  background: #000500;
   color: var(--hud-green);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: 'JetBrains Mono', monospace;
   overflow: hidden;
-  transition: opacity 0.5s ease, visibility 0.5s ease;
+  transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+
+.grid-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image: 
+        linear-gradient(rgba(0, 255, 65, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 65, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.loading-screen::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle, transparent 40%, rgba(0,0,0,0.8) 100%);
+    z-index: 2;
 }
 
 .loading-screen.fade-out {
@@ -23,72 +42,121 @@
 .loading-content {
   text-align: center;
   position: relative;
-  z-index: 2;
+  z-index: 3;
   width: 100%;
-  max-width: 400px;
-  padding: 0 20px;
+  max-width: 500px;
+  padding: 40px;
+  border: 1px solid var(--hud-green-border);
+  background: rgba(0, 20, 0, 0.8);
+  box-shadow: 0 0 30px rgba(0, 255, 65, 0.1);
+  backdrop-filter: blur(4px);
+}
+
+.system-status {
+    position: absolute;
+    top: 10px;
+    left: 15px;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--hud-green-dim);
+}
+
+.blink {
+    animation: blink 1s infinite step-end;
+}
+
+.loading-logo {
+    margin-bottom: 30px;
+    position: relative;
+}
+
+.loading-logo h1 {
+    font-size: 24px;
+    letter-spacing: 8px;
+    margin: 10px 0 5px;
+    font-weight: 700;
+    text-shadow: 0 0 10px var(--hud-green);
+}
+
+.version {
+    font-size: 10px;
+    color: var(--hud-green-dim);
+    letter-spacing: 2px;
 }
 
 .loading-text {
   font-size: 14px;
   text-transform: uppercase;
-  letter-spacing: 4px;
+  letter-spacing: 3px;
   margin-bottom: 20px;
-  text-shadow: 0 0 10px var(--hud-green-dim);
-  animation: pulse-text 2s infinite;
+  min-height: 20px;
+  color: #fff;
+  text-shadow: 0 0 5px var(--hud-green);
 }
 
 .loading-bar-container {
   width: 100%;
-  height: 4px;
-  background: rgba(34, 197, 94, 0.2);
+  height: 6px;
+  background: rgba(0, 50, 0, 0.5);
   border: 1px solid var(--hud-green-border);
   position: relative;
   overflow: hidden;
+  margin-bottom: 25px;
+  padding: 1px;
 }
 
 .loading-bar {
-  position: absolute;
-  top: 0;
-  left: 0;
   height: 100%;
   background: var(--hud-green);
+  box-shadow: 0 0 15px var(--hud-green);
   width: 0%;
-  animation: progress 2.5s ease-in-out forwards;
-  box-shadow: 0 0 10px var(--hud-green-dim);
+  transition: width 0.2s linear;
 }
 
-.loading-details {
-  margin-top: 16px;
-  font-size: 10px;
-  color: var(--hud-green);
-  opacity: 0.5;
-  text-align: left;
-  line-height: 1.8;
-  white-space: pre-line;
+.loading-percentage {
+    position: absolute;
+    right: 0;
+    top: -20px;
+    font-size: 12px;
 }
 
-.loading-details::before {
-  content: "> SYSTEM_INIT...\A> CONNECTING_SAT_UPLINK...\A> DECRYPTING_STREAM...\A> RENDERING_GEO_MESH...";
-  animation: typing 2.5s steps(4, end) forwards;
+.terminal-logs {
+    text-align: left;
+    height: 100px;
+    overflow: hidden;
+    font-size: 10px;
+    color: var(--hud-green-dim);
+    border-top: 1px solid var(--hud-green-border);
+    padding-top: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
 }
 
-@keyframes pulse-text {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+.log-line {
+    margin-bottom: 4px;
+    opacity: 0.7;
+    font-family: 'JetBrains Mono', monospace;
 }
 
-@keyframes progress {
-  0% { width: 0%; }
-  30% { width: 40%; }
-  60% { width: 75%; }
-  100% { width: 100%; }
+.grid-logo {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-bottom: 10px;
+    opacity: 0.8;
 }
 
-@keyframes typing {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
+.grid-box {
+    width: 6px;
+    height: 6px;
+    background: var(--hud-green);
+    animation: grid-pulse 1.5s infinite;
 }
+
+.grid-box:nth-child(2) { animation-delay: 0.2s; }
+.grid-box:nth-child(3) { animation-delay: 0.4s; }
+.grid-box:nth-child(4) { animation-delay: 0.6s; }
 
 .scanline {
   position: fixed;
@@ -96,13 +164,27 @@
   left: 0;
   width: 100%;
   height: 100px;
-  background: linear-gradient(0deg, transparent, rgba(0, 255, 65, 0.03), transparent);
-  opacity: 0.5;
+  background: linear-gradient(0deg, transparent, rgba(0, 255, 65, 0.1), transparent);
+  opacity: 0.1;
   animation: scanMove 4s linear infinite;
   pointer-events: none;
   z-index: 10;
 }
 
+.cursor-block {
+    display: inline-block;
+    width: 6px;
+    height: 12px;
+    background: var(--hud-green);
+    animation: blink 1s infinite;
+    vertical-align: middle;
+}
+
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes grid-pulse {
+    0%, 100% { opacity: 0.3; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.2); box-shadow: 0 0 8px var(--hud-green); }
+}
 @keyframes scanMove {
   from { top: -100px; }
   to { top: 100%; }

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { EVENT_CATEGORIES } from '../../config/api';
 import './Tooltip.css';
 
@@ -32,7 +33,7 @@ function Tooltip({ event, x, y }) {
       <h4>{event.title}</h4>
       <div className="tooltip-row">
         <span className="tooltip-label">TYPE</span>
-        <span className="tooltip-value tooltip-category" style={{ color: category?.color, borderColor: category?.color }}>
+        <span className="tooltip-value tooltip-category" style={{ color: category?.cssColor, borderColor: category?.cssColor }}>
           {category?.name || event.category}
         </span>
       </div>
@@ -60,4 +61,4 @@ function Tooltip({ event, x, y }) {
   );
 }
 
-export default Tooltip;
+export default memo(Tooltip);

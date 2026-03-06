@@ -1,14 +1,14 @@
 ﻿.globe-controls {
   position: fixed;
-  bottom: 20px;
-  right: 20px;
+  bottom: 14px;
+  right: 14px;
   z-index: 90;
   display: flex;
   flex-direction: column;
   gap: 0;
   border: 2px solid var(--hud-green);
   background: rgba(0, 10, 0, 0.8);
-  padding: 6px;
+  padding: 4px;
   box-shadow: 0 0 15px var(--hud-green-dim);
 }
 
@@ -30,8 +30,8 @@
 }
 
 .globe-control-btn {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   background: rgba(0, 20, 0, 0.5);
   border: 1px solid var(--hud-green-border);
   color: var(--hud-green);
