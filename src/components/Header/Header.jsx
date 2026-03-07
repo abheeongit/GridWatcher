@@ -70,13 +70,19 @@ function Header() {
       </div>
 
       <div className="header-stats">
-        <button  
-          className={`stat stat-btn ${filters.flight ? 'active' : ''}`}
+        <button
+          className={`stat stat-btn flight-toggle ${filters.flight ? 'active' : 'inactive'}`}
           onClick={toggleFlights}
-          title="Toggle flight tracking"
+          title={filters.flight ? 'Click to hide flights' : 'Click to show flights'}
         >
+          <span className="flight-toggle-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+              <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+            </svg>
+          </span>
           <span className="stat-label">AERIAL</span>
           <span className="stat-value">{stats.flights || 0}</span>
+          <span className="flight-toggle-status">{filters.flight ? 'ON' : 'OFF'}</span>
         </button>
         <div className="stat">
           <span className="stat-label">METEO</span>

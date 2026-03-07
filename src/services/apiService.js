@@ -31,56 +31,103 @@ async function fetchWithTimeout(url, options = {}, timeout = 10000) {
 }
 
 /**
- * Fetch live flight data from OpenSky Network
+ * Parse adsb.lol aircraft array into our event format
  */
-export async function fetchFlights(bounds = null) {
-  try {
-    let url = `${API_CONFIG.openSky.baseUrl}/states/all`;
-    
-    // Add bounding box if provided
-    if (bounds) {
-      url += `?lamin=${bounds.south}&lamax=${bounds.north}&lomin=${bounds.west}&lomax=${bounds.east}`;
-    }
-
-    const response = await fetchWithTimeout(url, {}, 15000);
-    const data = await response.json();
-    
-    if (!data.states) return [];
-
-    // Parse OpenSky data format
-    // [0]=icao24, [1]=callsign, [2]=origin_country, [3]=time_position, [4]=last_contact,
-    // [5]=longitude, [6]=latitude, [7]=baro_altitude, [8]=on_ground, [9]=velocity,
-    // [10]=true_track, [11]=vertical_rate, [12]=sensors, [13]=geo_altitude,
-    // [14]=squawk, [15]=spi, [16]=position_source
-    
-    return data.states
-      .filter(state => state[6] !== null && state[5] !== null && !state[8]) // Has position and not on ground
-      .slice(0, 1000) // Limit to 1000 flights for performance
-      .map(state => ({
-        id: `flight-${state[0]}`,
+function parseAdsbLol(aircraft) {
+  return aircraft
+    .filter(ac => ac.lat != null && ac.lon != null && ac.alt_baro !== 'ground' && !ac.gnd)
+    .slice(0, 1000)
+    .map(ac => {
+      const callsign = (ac.flight || '').trim() || ac.r || ac.hex || 'Unknown';
+      // alt_baro is already in feet for adsb.lol
+      const altFt = typeof ac.alt_baro === 'number' ? ac.alt_baro : 0;
+      const speedKts = ac.gs || 0;
+      const heading = ac.track || 0;
+      const vrate = ac.baro_rate || 0;
+      return {
+        id: `flight-${ac.hex}`,
         category: 'flight',
-        icao24: state[0],
-        callsign: (state[1] || '').trim() || 'Unknown',
-        title: `${(state[1] || '').trim() || 'Unknown'} - ${state[2]}`,
-        location: state[2], // Origin country
-        lat: state[6],
-        lng: state[5],
-        altitude: state[7] || state[13] || 0,
-        velocity: state[9] || 0,
-        heading: state[10] || 0,
-        verticalRate: state[11] || 0,
-        onGround: state[8],
-        timestamp: new Date(state[4] * 1000).toISOString(),
-        description: `Flight ${(state[1] || '').trim()} from ${state[2]} at ${Math.round((state[7] || 0) * 3.281)} ft, ${Math.round((state[9] || 0) * 1.944)} knots`,
+        icao24: ac.hex,
+        callsign,
+        title: `${callsign}${ac.r ? ' · ' + ac.r : ''}`,
+        location: ac.r || 'Unknown',
+        lat: ac.lat,
+        lng: ac.lon,
+        altitude: altFt / 3.281, // store in metres for consistency
+        velocity: speedKts / 1.944, // store in m/s for consistency
+        heading,
+        verticalRate: vrate / 196.85,
+        onGround: false,
+        timestamp: new Date().toISOString(),
+        description: `Flight ${callsign} at ${Math.round(altFt).toLocaleString()} ft, ${Math.round(speedKts)} knots`,
         data: {
-          'Callsign': (state[1] || '').trim() || 'N/A',
-          'Origin': state[2],
-          'Altitude': `${Math.round((state[7] || 0) * 3.281).toLocaleString()} ft`,
-          'Speed': `${Math.round((state[9] || 0) * 1.944)} knots`,
-          'Heading': `${Math.round(state[10] || 0)}°`,
-          'Vertical Rate': `${Math.round((state[11] || 0) * 196.85)} ft/min`,
+          'Callsign': callsign,
+          'Registration': ac.r || 'N/A',
+          'Aircraft Type': ac.t || 'N/A',
+          'Altitude': `${Math.round(altFt).toLocaleString()} ft`,
+          'Speed': `${Math.round(speedKts)} knots`,
+          'Heading': `${Math.round(heading)}°`,
+          'Vertical Rate': `${Math.round(vrate)} ft/min`,
         }
-      }));
+      };
+    });
+}
+
+/**
+ * Fetch live flight data — adsb.lol (primary, free, CORS-enabled) with OpenSky fallback
+ */
+export async function fetchFlights() {
+  // --- Primary: adsb.lol ---
+  try {
+    const response = await fetchWithTimeout('https://api.adsb.lol/v2/all', {}, 15000);
+    const data = await response.json();
+    if (Array.isArray(data.ac) && data.ac.length > 0) {
+      return parseAdsbLol(data.ac);
+    }
+  } catch (err) {
+    console.warn('adsb.lol failed, trying OpenSky:', err.message);
+  }
+
+  // --- Fallback: OpenSky Network ---
+  try {
+    const response = await fetchWithTimeout(`${API_CONFIG.openSky.baseUrl}/states/all`, {}, 15000);
+    const text = await response.text();
+    let data;
+    try { data = JSON.parse(text); } catch { throw new Error('OpenSky returned non-JSON'); }
+    if (!data.states) return [];
+    return data.states
+      .filter(s => s[6] !== null && s[5] !== null && !s[8])
+      .slice(0, 1000)
+      .map(s => {
+        const callsign = (s[1] || '').trim() || 'Unknown';
+        const altM = s[7] || s[13] || 0;
+        const speedMs = s[9] || 0;
+        return {
+          id: `flight-${s[0]}`,
+          category: 'flight',
+          icao24: s[0],
+          callsign,
+          title: `${callsign} - ${s[2]}`,
+          location: s[2],
+          lat: s[6],
+          lng: s[5],
+          altitude: altM,
+          velocity: speedMs,
+          heading: s[10] || 0,
+          verticalRate: s[11] || 0,
+          onGround: false,
+          timestamp: new Date(s[4] * 1000).toISOString(),
+          description: `Flight ${callsign} from ${s[2]} at ${Math.round(altM * 3.281).toLocaleString()} ft, ${Math.round(speedMs * 1.944)} knots`,
+          data: {
+            'Callsign': callsign,
+            'Origin': s[2],
+            'Altitude': `${Math.round(altM * 3.281).toLocaleString()} ft`,
+            'Speed': `${Math.round(speedMs * 1.944)} knots`,
+            'Heading': `${Math.round(s[10] || 0)}°`,
+            'Vertical Rate': `${Math.round((s[11] || 0) * 196.85)} ft/min`,
+          }
+        };
+      });
   } catch (error) {
     console.error('Failed to fetch flights:', error);
     return [];
