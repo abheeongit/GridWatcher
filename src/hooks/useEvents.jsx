@@ -63,15 +63,23 @@ export function EventsProvider({ children }) {
     [events, filters]
   );
 
-  // Calculate stats (memoized to avoid re-filtering on every render)
-  const stats = useMemo(() => ({
-    total: events.length,
-    flights: events.filter(e => e.category === 'flight').length,
-    weather: events.filter(e => ['storm', 'severe-weather', 'flood', 'drought'].includes(e.category)).length,
-    disaster: events.filter(e => ['earthquake', 'volcano', 'wildfire', 'tsunami'].includes(e.category)).length,
-    conflicts: events.filter(e => e.category === 'conflict').length,
-    news: events.filter(e => e.category === 'news').length
-  }), [events]);
+  // Calculate stats — one reduce pass produces per-category counts keyed by cat.id,
+  // plus aggregated aliases used by the Header and FiltersPanel stats bar.
+  const stats = useMemo(() => {
+    const counts = events.reduce((acc, e) => {
+      acc[e.category] = (acc[e.category] || 0) + 1;
+      return acc;
+    }, {});
+    return {
+      ...counts,
+      total: events.length,
+      // Aggregated aliases (Header / FiltersPanel stats bar)
+      flights:   counts.flight || 0,
+      weather:   (counts.storm || 0) + (counts['severe-weather'] || 0) + (counts.flood || 0) + (counts.drought || 0),
+      disaster:  (counts.earthquake || 0) + (counts.volcano || 0) + (counts.wildfire || 0) + (counts.tsunami || 0),
+      conflicts: counts.conflict || 0,
+    };
+  }, [events]);
 
   // Toggle filter
   const toggleFilter = useCallback((category) => {

@@ -23,7 +23,7 @@ function FiltersPanel() {
       
       {lastUpdate && (
         <div className="last-update">
-          LAST UPDATE: {lastUpdate.toLocaleTimeString()} Z
+          LAST UPDATE: {lastUpdate.toISOString().slice(11, 19)} Z
         </div>
       )}
 

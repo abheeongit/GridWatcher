@@ -13,6 +13,12 @@ function GlobeControls({ onZoomIn, onZoomOut, onReset, onToggleRotation, greenEf
     }
   };
 
+  // resetView re-enables auto-rotation internally — keep local state in sync
+  const handleReset = () => {
+    onReset?.();
+    setIsRotating(true);
+  };
+
   return (
     <div className="globe-controls">
       <div className="controls-label">NAV_SYS</div>
@@ -29,7 +35,7 @@ function GlobeControls({ onZoomIn, onZoomOut, onReset, onToggleRotation, greenEf
             <path d="M21 21l-4.35-4.35M8 11h6"/>
           </svg>
         </button>
-        <button className="globe-control-btn" onClick={onReset} title="RESET VIEW">
+        <button className="globe-control-btn" onClick={handleReset} title="RESET VIEW">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
             <circle cx="12" cy="12" r="10"/>
             <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>

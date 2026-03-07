@@ -1,4 +1,4 @@
-import { useState, memo } from 'react';
+import { useState, useEffect, memo } from 'react';
 import { useEvents, formatTimestamp } from '../../hooks/useEvents';
 import { EVENT_CATEGORIES } from '../../config/api';
 import './EventPanel.css';
@@ -8,6 +8,13 @@ function EventPanel({ onFocus, onTrackFlight, onSatTrack }) {
   const [isTracking, setIsTracking] = useState(false);
   const [isSatTracking, setIsSatTracking] = useState(false);
   const [copiedCoords, setCopiedCoords] = useState(false);
+
+  // Reset tracking state whenever the selected event changes
+  useEffect(() => {
+    setIsTracking(false);
+    setIsSatTracking(false);
+    setCopiedCoords(false);
+  }, [selectedEvent?.id]);
 
   if (!selectedEvent) return null;
 
@@ -38,6 +45,9 @@ function EventPanel({ onFocus, onTrackFlight, onSatTrack }) {
   };
 
   const handleClose = () => {
+    // Stop any active tracking before closing so Globe and App state stay in sync
+    if (isSatTracking) onSatTrack?.(selectedEvent);
+    if (isTracking) onTrackFlight?.(selectedEvent);
     setIsTracking(false);
     setIsSatTracking(false);
     setCopiedCoords(false);
@@ -68,14 +78,20 @@ function EventPanel({ onFocus, onTrackFlight, onSatTrack }) {
           <div className="meta-item">
             <span className="meta-label">COORDINATES</span>
             <span className="meta-value coord-value" onClick={handleCopyCoords} title="Click to copy">
-              {selectedEvent.lat?.toFixed(4)} N / {selectedEvent.lng?.toFixed(4)} E
+              {selectedEvent.lat != null
+                ? `${Math.abs(selectedEvent.lat).toFixed(4)} ${selectedEvent.lat >= 0 ? 'N' : 'S'}`
+                : 'N/A'}
+              {' / '}
+              {selectedEvent.lng != null
+                ? `${Math.abs(selectedEvent.lng).toFixed(4)} ${selectedEvent.lng >= 0 ? 'E' : 'W'}`
+                : 'N/A'}
               {copiedCoords && <span className="copied-badge">COPIED</span>}
             </span>
           </div>
           {selectedEvent.timestamp && (
             <div className="meta-item">
               <span className="meta-label">TIMESTAMP</span>
-              <span className="meta-value">{new Date(selectedEvent.timestamp).toISOString()}</span>
+              <span className="meta-value">{formatTimestamp(selectedEvent.timestamp)}</span>
             </div>
           )}
           {selectedEvent.severity && (

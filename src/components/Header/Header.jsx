@@ -22,7 +22,7 @@ function Header() {
     
     // Simulate system status checks
     const statusInterval = setInterval(() => {
-      const states = ['ONLINE', 'SCANNING', 'UPDATING', 'Secure'];
+      const states = ['ONLINE', 'SCANNING', 'UPDATING', 'SECURE'];
       setSystemStatus(states[Math.floor(Math.random() * states.length)]);
     }, 4000);
 

@@ -233,18 +233,19 @@ function formatDate(dateStr) {
   return date.toLocaleDateString();
 }
 
+// Defined at module scope to avoid recreation on every render
+const STATUS_MESSAGES = [
+  'ESTABLISHING SECURE LINK...',
+  'SCANNING INTEL SOURCES...',
+  'DECRYPTING DATA STREAM...',
+  'COMPILING SIGNAL FEED...',
+];
+
 function CountryPanel({ countryName, onClose }) {
   const [news, setNews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [statusIdx, setStatusIdx] = useState(0);
-
-  const STATUS_MESSAGES = [
-    'ESTABLISHING SECURE LINK...',
-    'SCANNING INTEL SOURCES...',
-    'DECRYPTING DATA STREAM...',
-    'COMPILING SIGNAL FEED...',
-  ];
 
   useEffect(() => {
     if (!loading) return;
@@ -282,62 +283,85 @@ function CountryPanel({ countryName, onClose }) {
       return results;
     };
 
+    // Fetch with a hard timeout — free proxies often hang.
+    // Uses a dedicated AbortController per request so the underlying fetch
+    // is actually cancelled (not just the Promise) when the timeout fires.
+    const fetchWithTimeout = (url, outerSignal, timeoutMs = 12000) => {
+      const timeoutController = new AbortController();
+      const timer = setTimeout(() => timeoutController.abort(), timeoutMs);
+      const onOuterAbort = () => timeoutController.abort();
+      outerSignal?.addEventListener('abort', onOuterAbort, { once: true });
+      return fetch(url, { signal: timeoutController.signal, cache: 'no-store', referrerPolicy: 'no-referrer' })
+        .then(r => { clearTimeout(timer); return r; })
+        .catch(e => { clearTimeout(timer); throw e; })
+        .finally(() => outerSignal?.removeEventListener('abort', onOuterAbort));
+    };
+
     const fetchRssFeed = async (rssUrl) => {
-      // Try direct fetch first (works in some environments)
-      try {
-        const resp = await fetch(rssUrl, { signal: controller.signal });
-        if (resp.ok) {
-          const text = await resp.text();
-          if (text.includes('<rss') || text.includes('<channel')) {
-            return parseRssXml(text);
-          }
-        }
-      } catch (e) {
-        if (e.name === 'AbortError') throw e;
-      }
-
-      // Fallback: CORS proxy
-      const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(rssUrl)}`;
-      try {
-        const resp = await fetch(proxyUrl, { signal: controller.signal });
-        if (resp.ok) {
-          const text = await resp.text();
-          if (text.includes('<rss') || text.includes('<channel')) {
-            return parseRssXml(text);
-          }
-        }
-      } catch (e) {
-        if (e.name === 'AbortError') throw e;
-        console.warn('CORS proxy RSS fetch failed', e);
-      }
-
-      // Last resort: rss2json (may be rate-limited)
-      const rss2jsonUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}&count=20`;
-      try {
-        const resp = await fetch(rss2jsonUrl, { signal: controller.signal });
-        if (resp.ok) {
+      // Race ALL approaches in parallel — first success wins
+      const raceResult = await Promise.any([
+        // rss2json — proper JSON API, most reliable for production
+        (async () => {
+          const resp = await fetchWithTimeout(
+            `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}&count=20`,
+            controller.signal, 12000
+          );
+          if (!resp.ok) throw new Error('not ok');
           const data = await resp.json();
-          if (data.status === 'ok' && data.items) {
-            return data.items.map((item, idx) => ({
-              id: idx,
-              title: item.title?.replace(/ - [^-]+$/, '') || 'News headline',
-              source: item.author || extractSource(item.title) || 'News',
-              link: item.link,
-              pubDate: item.pubDate,
-            }));
-          }
-        }
-      } catch (e) {
-        if (e.name === 'AbortError') throw e;
-        console.warn('rss2json fallback failed', e);
-      }
+          if (data.status !== 'ok' || !data.items || data.items.length === 0) throw new Error('no items');
+          return data.items.map((item, idx) => ({
+            id: idx,
+            title: item.title?.replace(/ - [^-]+$/, '') || 'News headline',
+            source: item.author || extractSource(item.title) || 'News',
+            link: item.link,
+            pubDate: item.pubDate,
+          }));
+        })(),
+        // allorigins JSON wrapper
+        (async () => {
+          const resp = await fetchWithTimeout(
+            `https://api.allorigins.win/get?url=${encodeURIComponent(rssUrl)}`,
+            controller.signal, 12000
+          );
+          if (!resp.ok) throw new Error('not ok');
+          const json = await resp.json();
+          const text = json.contents || '';
+          if (!text.includes('<rss') && !text.includes('<channel')) throw new Error('not rss');
+          return parseRssXml(text);
+        })(),
+        // corsproxy.io
+        (async () => {
+          const resp = await fetchWithTimeout(
+            `https://corsproxy.io/?url=${encodeURIComponent(rssUrl)}`,
+            controller.signal, 12000
+          );
+          if (!resp.ok) throw new Error('not ok');
+          const text = await resp.text();
+          if (!text.includes('<rss') && !text.includes('<channel')) throw new Error('not rss');
+          return parseRssXml(text);
+        })(),
+        // codetabs
+        (async () => {
+          const resp = await fetchWithTimeout(
+            `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(rssUrl)}`,
+            controller.signal, 12000
+          );
+          if (!resp.ok) throw new Error('not ok');
+          const text = await resp.text();
+          if (!text.includes('<rss') && !text.includes('<channel')) throw new Error('not rss');
+          return parseRssXml(text);
+        })(),
+      ]).catch(() => null);
 
-      return [];
+      return (raceResult && raceResult.length > 0) ? raceResult : [];
     };
 
     const fetchNews = async () => {
       setLoading(true);
       setError(null);
+      
+      // Ensure the loading animation shows for at least 1.5s
+      const minLoadTime = new Promise(r => setTimeout(r, 1500));
       
       try {
         const countryCode = COUNTRY_CODES[countryName] || null;
@@ -385,6 +409,7 @@ function CountryPanel({ countryName, onClose }) {
         console.error('Failed to fetch news:', e);
         setError('Failed to fetch news data');
       } finally {
+        await minLoadTime;
         setLoading(false);
       }
     };
@@ -465,7 +490,7 @@ function CountryPanel({ countryName, onClose }) {
             {news.map((item) => (
               <a 
                 key={item.id} 
-                href={item.link} 
+                href={/^https?:\/\//.test(item.link) ? item.link : '#'} 
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="news-item"

@@ -25,6 +25,7 @@ const Globe = forwardRef(({ events, onMarkerClick, onMarkerHover, onCountryHover
   const autoRotateRef = useRef(true);
   const isDraggingRef = useRef(false);
   const previousMouseRef = useRef({ x: 0, y: 0 });
+  const mouseDownRef = useRef({ x: 0, y: 0 });
   const targetRotationRef = useRef({ x: 0, y: 0 });
   const currentRotationRef = useRef({ x: 0, y: 0 });
   const targetZoomRef = useRef(2.5);
@@ -893,6 +894,7 @@ const Globe = forwardRef(({ events, onMarkerClick, onMarkerHover, onCountryHover
     const handleMouseDown = (e) => {
       isDraggingRef.current = true;
       previousMouseRef.current = { x: e.clientX, y: e.clientY };
+      mouseDownRef.current = { x: e.clientX, y: e.clientY };
     };
 
     let lastRaycastTime = 0;
@@ -1009,7 +1011,7 @@ const Globe = forwardRef(({ events, onMarkerClick, onMarkerHover, onCountryHover
     };
 
     const handleClick = (e) => {
-      if (Math.abs(previousMouseRef.current.x - e.clientX) > 5 || Math.abs(previousMouseRef.current.y - e.clientY) > 5) return;
+      if (Math.abs(mouseDownRef.current.x - e.clientX) > 5 || Math.abs(mouseDownRef.current.y - e.clientY) > 5) return;
 
       const mouse = new THREE.Vector2(
         (e.clientX / window.innerWidth) * 2 - 1,

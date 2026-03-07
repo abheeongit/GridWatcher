@@ -98,8 +98,9 @@ export async function fetchEarthquakes(minMagnitude = 2.5, timeRange = 'day') {
       week: 'all_week',
       month: 'all_month',
     };
-    
-    const url = `${API_CONFIG.usgs.baseUrl}/query?format=geojson&minmagnitude=${minMagnitude}&orderby=time&limit=100`;
+    const feedKey = timeRanges[timeRange] || 'all_day';
+    // Use the USGS feed endpoint — the time window is part of the path
+    const url = `https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/${feedKey}.geojson`;
     
     const response = await fetchWithTimeout(url);
     const data = await response.json();
@@ -175,9 +176,14 @@ export async function fetchNaturalEvents(days = 30) {
     };
 
     return data.events
-      .filter(event => event.geometry && event.geometry.length > 0)
+      .filter(event => {
+        if (!event.geometry || event.geometry.length === 0) return false;
+        // Skip events whose only geometry entries are non-Point (e.g. Polygon)
+        return event.geometry.some(g => g.type === 'Point');
+      })
       .map(event => {
-        const latestGeo = event.geometry[event.geometry.length - 1];
+        // Use the most recent Point geometry entry
+        const latestGeo = [...event.geometry].reverse().find(g => g.type === 'Point');
         const coords = latestGeo.coordinates;
         const categoryId = event.categories[0]?.id || 'unknown';
         

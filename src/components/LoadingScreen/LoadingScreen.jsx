@@ -21,12 +21,13 @@ function LoadingScreen({ visible }) {
   
   // Ref to hold intervals/timeouts so we can clear them easily
   const timers = useRef([]);
+  const logKeyRef = useRef(0);
 
   useEffect(() => {
     if (!visible) {
       // Fast forward to 100% and hide
       setProgress(100);
-      setLogs(prev => [...prev, "SYSTEM ONLINE."]);
+      setLogs(prev => [...prev, { id: logKeyRef.current++, text: 'SYSTEM ONLINE.' }]);
       
       const timer = setTimeout(() => setShow(false), 800);
       timers.current.push(timer);
@@ -38,7 +39,7 @@ function LoadingScreen({ visible }) {
     } else {
       setShow(true);
       setProgress(0);
-      setLogs(["> BOOT SEQUENCE INITIATED..."]);
+      setLogs([{ id: logKeyRef.current++, text: '> BOOT SEQUENCE INITIATED...' }]);
       setCurrentStep(0);
     }
   }, [visible]);
@@ -58,9 +59,9 @@ function LoadingScreen({ visible }) {
     
     // Log simulation
     const logInterval = setInterval(() => {
-        const randomHex = Math.random().toString(16).substr(2, 8).toUpperCase();
+        const randomHex = Math.random().toString(16).slice(2, 10).toUpperCase();
         setLogs(prev => {
-            const newLogs = [...prev, `> CHECKING MEM_BLOCK: 0x${randomHex} ... OK`];
+            const newLogs = [...prev, { id: logKeyRef.current++, text: `> CHECKING MEM_BLOCK: 0x${randomHex} ... OK` }];
             if (newLogs.length > 5) return newLogs.slice(newLogs.length - 5);
             return newLogs;
         });
@@ -110,8 +111,8 @@ function LoadingScreen({ visible }) {
         </div>
         
         <div className="terminal-logs">
-            {logs.map((log, i) => (
-                <div key={i} className="log-line">{log}</div>
+            {logs.map(log => (
+                <div key={log.id} className="log-line">{log.text}</div>
             ))}
             <div className="cursor-block"></div>
         </div>
