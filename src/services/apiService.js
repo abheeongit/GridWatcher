@@ -31,69 +31,85 @@ async function fetchWithTimeout(url, options = {}, timeout = 10000) {
 }
 
 /**
- * Parse adsb.lol aircraft array into our event format
+ * Map a single adsb.lol aircraft object to our event format.
  */
-function parseAdsbLol(aircraft) {
-  return aircraft
-    .filter(ac => ac.lat != null && ac.lon != null && ac.alt_baro !== 'ground' && !ac.gnd)
-    .slice(0, 1000)
-    .map(ac => {
-      const callsign = (ac.flight || '').trim() || ac.r || ac.hex || 'Unknown';
-      // alt_baro is already in feet for adsb.lol
-      const altFt = typeof ac.alt_baro === 'number' ? ac.alt_baro : 0;
-      const speedKts = ac.gs || 0;
-      const heading = ac.track || 0;
-      const vrate = ac.baro_rate || 0;
-      return {
-        id: `flight-${ac.hex}`,
-        category: 'flight',
-        icao24: ac.hex,
-        callsign,
-        title: `${callsign}${ac.r ? ' · ' + ac.r : ''}`,
-        location: ac.r || 'Unknown',
-        lat: ac.lat,
-        lng: ac.lon,
-        altitude: altFt / 3.281, // store in metres for consistency
-        velocity: speedKts / 1.944, // store in m/s for consistency
-        heading,
-        verticalRate: vrate / 196.85,
-        onGround: false,
-        timestamp: new Date().toISOString(),
-        description: `Flight ${callsign} at ${Math.round(altFt).toLocaleString()} ft, ${Math.round(speedKts)} knots`,
-        data: {
-          'Callsign': callsign,
-          'Registration': ac.r || 'N/A',
-          'Aircraft Type': ac.t || 'N/A',
-          'Altitude': `${Math.round(altFt).toLocaleString()} ft`,
-          'Speed': `${Math.round(speedKts)} knots`,
-          'Heading': `${Math.round(heading)}°`,
-          'Vertical Rate': `${Math.round(vrate)} ft/min`,
-        }
-      };
-    });
+function mapAdsbAircraft(ac) {
+  const callsign = (ac.flight || '').trim() || ac.r || ac.hex || 'Unknown';
+  const altFt = typeof ac.alt_baro === 'number' ? ac.alt_baro : 0;
+  const speedKts = ac.gs || 0;
+  const heading = ac.track || 0;
+  const vrate = ac.baro_rate || 0;
+  return {
+    id: `flight-${ac.hex}`,
+    category: 'flight',
+    icao24: ac.hex,
+    callsign,
+    title: `${callsign}${ac.r ? ' · ' + ac.r : ''}`,
+    location: ac.r || ac.hex || 'Unknown',
+    lat: ac.lat,
+    lng: ac.lon,
+    altitude: altFt / 3.281,
+    velocity: speedKts / 1.944,
+    heading,
+    verticalRate: vrate / 196.85,
+    onGround: false,
+    timestamp: new Date().toISOString(),
+    description: `Flight ${callsign} at ${Math.round(altFt).toLocaleString()} ft, ${Math.round(speedKts)} knots`,
+    data: {
+      'Callsign': callsign,
+      'Registration': ac.r || 'N/A',
+      'Aircraft Type': ac.t || 'N/A',
+      'Altitude': `${Math.round(altFt).toLocaleString()} ft`,
+      'Speed': `${Math.round(speedKts)} knots`,
+      'Heading': `${Math.round(heading)}°`,
+      'Vertical Rate': `${Math.round(vrate)} ft/min`,
+    }
+  };
 }
 
 /**
- * Fetch live flight data — adsb.lol (primary, free, CORS-enabled) with OpenSky fallback
+ * Fetch live flight data from adsb.lol using 3 parallel regional queries
+ * that together cover the entire globe, then deduplicate by ICAO hex.
+ * Falls back to OpenSky if all regional queries fail.
  */
 export async function fetchFlights() {
-  // --- Primary: adsb.lol ---
+  // Three equatorial centre points ~120° apart give near-global coverage at r=8000nm
+  const REGIONS = [
+    { lat: 30, lon: -60, r: 8000 },  // Americas
+    { lat: 30, lon:  60, r: 8000 },  // Europe / Africa / W-Asia
+    { lat:  0, lon: 170, r: 8000 },  // Asia-Pacific
+  ];
+
   try {
-    const response = await fetchWithTimeout('https://api.adsb.lol/v2/all', {}, 15000);
-    const data = await response.json();
-    if (Array.isArray(data.ac) && data.ac.length > 0) {
-      return parseAdsbLol(data.ac);
+    const responses = await Promise.all(
+      REGIONS.map(({ lat, lon, r }) =>
+        fetchWithTimeout(`https://api.adsb.lol/v2/point/${lat}/${lon}/${r}`, {}, 15000)
+      )
+    );
+    const datasets = await Promise.all(responses.map(r => r.json()));
+
+    // Merge and deduplicate by hex code, filter invalid positions
+    const seen = new Set();
+    const flights = [];
+    for (const data of datasets) {
+      for (const ac of (data.ac || [])) {
+        if (!ac.lat || !ac.lon || seen.has(ac.hex)) continue;
+        if (typeof ac.alt_baro !== 'number') continue; // skip 'ground' string
+        seen.add(ac.hex);
+        flights.push(mapAdsbAircraft(ac));
+      }
     }
+    if (flights.length > 0) return flights.slice(0, 3000);
   } catch (err) {
-    console.warn('adsb.lol failed, trying OpenSky:', err.message);
+    console.warn('adsb.lol regional fetch failed, trying OpenSky:', err.message);
   }
 
-  // --- Fallback: OpenSky Network ---
+  // Fallback: OpenSky Network
   try {
     const response = await fetchWithTimeout(`${API_CONFIG.openSky.baseUrl}/states/all`, {}, 15000);
     const text = await response.text();
     let data;
-    try { data = JSON.parse(text); } catch { throw new Error('OpenSky returned non-JSON'); }
+    try { data = JSON.parse(text); } catch { throw new Error('OpenSky non-JSON response'); }
     if (!data.states) return [];
     return data.states
       .filter(s => s[6] !== null && s[5] !== null && !s[8])
