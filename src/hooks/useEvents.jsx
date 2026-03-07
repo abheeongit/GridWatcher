@@ -7,8 +7,7 @@ const EventsContext = createContext(null);
 
 // Default filter state with all categories
 const defaultFilters = CATEGORY_LIST.reduce((acc, cat) => {
-  // Show flights off by default (too many), everything else on
-  acc[cat.id] = cat.id !== 'flight';
+  acc[cat.id] = true; // all categories on by default
   return acc;
 }, {});
 

@@ -83,7 +83,7 @@ export async function fetchFlights() {
   try {
     const responses = await Promise.all(
       REGIONS.map(({ lat, lon, r }) =>
-        fetchWithTimeout(`https://api.adsb.lol/v2/point/${lat}/${lon}/${r}`, {}, 15000)
+        fetchWithTimeout(`https://api.airplanes.live/v2/point/${lat}/${lon}/${r}`, {}, 15000)
       )
     );
     const datasets = await Promise.all(responses.map(r => r.json()));
@@ -101,7 +101,7 @@ export async function fetchFlights() {
     }
     if (flights.length > 0) return flights.slice(0, 3000);
   } catch (err) {
-    console.warn('adsb.lol regional fetch failed, trying OpenSky:', err.message);
+    console.warn('airplanes.live regional fetch failed, trying OpenSky:', err.message);
   }
 
   // Fallback: OpenSky Network
